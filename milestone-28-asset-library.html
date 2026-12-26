@@ -1,0 +1,1997 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>3D Cartoon Movie Studio — Prototype 01</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101522;color:#f4f6fb;font:14px system-ui;overflow:hidden}
+header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;background:#171f30;border-bottom:1px solid #2a3550}
+.brand{font-weight:750;font-size:16px}.tag{color:#9ba9c4;font-size:11px}
+main{height:calc(100dvh - 58px);display:grid;grid-template-columns: minmax(0,1fr) 270px}
+#stage{position:relative;min-width:0;background:linear-gradient(#18233b,#273b4b)}
+#view{width:100%;height:100%;display:block;touch-action:none}
+#sceneFade{position:absolute;inset:0;background:#050812;opacity:0;pointer-events:none;transition:opacity .22s ease}
+.hint{position:absolute;left:12px;top:12px;background:#101827cc;padding:9px 11px;border-radius:10px;color:#cbd6e9;font-size:12px}
+.panel{background:#171f30;padding:15px;overflow:auto;border-left:1px solid #2a3550}
+h3{font-size:13px;margin:5px 0 12px;color:#dce6f8}
+.group{padding:12px 0;border-bottom:1px solid #2a3550}
+button{background:#344b70;border:0;color:white;padding:10px 12px;border-radius:9px;font-weight:600;margin:3px 3px 3px 0}
+button.primary{background:#5b7cdb}button:active{transform:scale(.97)}
+label{display:block;color:#aab8d0;font-size:12px;margin:10px 0 5px}
+input[type=range]{width:100%;accent-color:#8ca8ff}
+.status{font-size:11px;color:#9ba9c4;line-height:1.5}
+@media(max-width:680px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 220px}.panel{border-left:0;border-top:1px solid #2a3550;padding:10px 14px}.group{display:inline-block;vertical-align:top;width:49%;padding:5px}.panel h3{margin:3px 0 5px}.status{display:none}}
+
+.timeline-scenes{display:flex;gap:6px;overflow-x:auto;padding:5px 0}
+.scene-chip{white-space:nowrap;background:#26344d;border:1px solid #405273;padding:8px 10px;border-radius:8px;font-size:11px}
+.scene-chip.active{background:#526fc0;border-color:#9bb3ff}
+.track{height:30px;background:#202c42;border-radius:7px;position:relative;overflow:hidden;margin:6px 0;cursor:pointer;border:1px solid #35445f}
+.track-segment{position:absolute;top:4px;bottom:4px;border-radius:5px;background:#5979c8}
+.track-label{font-size:10px;color:#aebbd1;margin-top:8px}
+.multitrack-shell{margin:10px 0;padding:9px;background:#111a2a;border:1px solid #33435f;border-radius:10px}
+.multitrack-heading{display:flex;justify-content:space-between;gap:8px;color:#dce6f8;font-size:10px;margin-bottom:8px}
+.multitrack-heading span{color:#9fb3dc;font-variant-numeric:tabular-nums}
+.multitrack-editor{display:grid;gap:6px;overflow-x:auto}
+.mt-row{display:grid;grid-template-columns:66px minmax(150px,1fr);gap:7px;align-items:center;min-width:230px}
+.mt-name{font-size:10px;color:#aebbd1;white-space:nowrap}
+.mt-lane{height:25px;position:relative;border-radius:5px;background:#202c42;border:1px solid #35445f;overflow:hidden;cursor:pointer}
+.mt-fill{position:absolute;top:4px;bottom:4px;border-radius:4px;background:#536eae;opacity:.9}
+.mt-marker{position:absolute;top:2px;bottom:2px;width:3px;border-radius:3px;background:#ffd479;transform:translateX(-1px);z-index:2}
+.mt-playhead{position:absolute;top:0;bottom:0;width:2px;background:#ff657a;z-index:3;pointer-events:none}
+.mt-empty{height:25px;border-radius:5px;background:repeating-linear-gradient(135deg,#202c42,#202c42 6px,#26344d 6px,#26344d 12px);opacity:.65}
+.scene-tools{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.scene-tools button{padding:8px 10px}
+audio{display:none}\n/* Milestone 28 asset library */
+.asset-library{border-top:1px solid #2a3550;margin-top:12px;padding-top:12px}.asset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.asset-category{background:#202c42;border:1px solid #354663;border-radius:9px;padding:10px 8px;color:#eaf0fb;text-align:left;cursor:pointer;min-height:65px}.asset-category strong{display:block;font-size:12px}.asset-category small{display:block;color:#9eacc5;font-size:10px;margin-top:4px}.asset-category.active{border-color:#77a9ff;background:#263b5d}.asset-action{width:100%;margin-top:8px}.asset-report{background:#101827;border:1px solid #354663;border-radius:9px;padding:10px;margin-top:9px;font-size:11px;color:#cbd6e9;line-height:1.55;overflow-wrap:anywhere}.asset-report strong{color:#fff}.asset-pass{color:#8ee0ad}.asset-warn{color:#ffd18a}.asset-library input[type=file]{max-width:100%;font-size:11px}@media(max-width:700px){main{grid-template-columns:minmax(0,1fr) minmax(145px,42vw)}.panel{padding:9px}.asset-category{padding:8px 6px}.asset-category strong{font-size:11px}}</style>
+</head>
+<body>
+<header><div><div class="brand">🎬 3D Cartoon Movie Studio</div><div class="tag">Fresh project · Prototype 01</div></div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+<input id="projectName" value="My Cartoon Movie" aria-label="Project name" style="width:130px;max-width:30vw;padding:7px;border-radius:7px;background:#26344d;color:white;border:1px solid #41516e">
+<button id="saveProject" class="primary" type="button">Save project</button>
+<button id="loadProjectButton" type="button">Open project</button>
+<input id="loadProjectFile" type="file" accept=".json,application/json" hidden>
+</div></header>
+<main><section id="stage"><canvas id="view"></canvas><div id="sceneFade"></div>
+<div id="movieSubtitle" aria-live="polite" style="position:absolute;left:5%;right:5%;bottom:8%;text-align:center;pointer-events:none;display:none">
+  <span id="movieSubtitleText" style="display:inline-block;max-width:95%;padding:10px 16px;border-radius:10px;background:#080b12d9;color:#fff;font-size:clamp(14px,2vw,22px);font-weight:650;text-shadow:0 1px 2px #000"></span>
+</div><div class="hint">Drag to orbit · Pinch/scroll to zoom</div></section>
+<div class="group asset-library" id="assetLibrary"><h3>🎨 BUILT-IN ASSET LIBRARY · M28</h3><div class="status">3D-Movie style · Browse collections or validate your own GLB character.</div><div class="asset-grid" id="assetCategoryGrid"><button class="asset-category active" data-category="characters"><strong>👤 Characters</strong><small>Humans & heroes</small></button><button class="asset-category" data-category="animals"><strong>🐾 Animals</strong><small>Creatures & pets</small></button><button class="asset-category" data-category="environments"><strong>🏡 Environments</strong><small>Places & sets</small></button><button class="asset-category" data-category="props"><strong>🎒 Props</strong><small>Objects & furniture</small></button><button class="asset-category" data-category="nature"><strong>🌳 Nature</strong><small>Plants & terrain</small></button><button class="asset-category" data-category="vehicles"><strong>🚗 Vehicles</strong><small>Transport</small></button><button class="asset-category" data-category="materials"><strong>🎨 Materials</strong><small>Textures & looks</small></button><button class="asset-category" data-category="effects"><strong>✨ Effects</strong><small>Weather & particles</small></button></div><div class="asset-report" id="assetCollectionInfo"><strong>Characters collection</strong><br>Curated built-in character packs will appear here after their licences and model compatibility are verified. No unverified downloads are bundled.</div><label for="assetGlbFile" style="display:block;margin-top:12px">Validate a character model (.glb)</label><input id="assetGlbFile" type="file" accept=".glb,model/gltf-binary"><button class="asset-action" id="assetValidateBtn" type="button">Validate GLB compatibility</button><button class="asset-action primary" id="assetAddBtn" type="button" disabled>Add validated model to scene</button><div class="asset-report" id="assetValidationReport" aria-live="polite">Choose a GLB file to check its meshes, skeleton, animation clips and facial morph targets.</div></div><aside class="panel">
+<div class="group"><h3>CHARACTER</h3><button class="primary" id="wave">Wave</button><button id="dance">Dance</button><button id="idle">Idle</button></div>
+<div class="group"><h3>IMPORT 3D CHARACTER</h3>
+<label for="modelFile">Choose a .glb or .gltf character model</label>
+<input id="modelFile" type="file" accept=".glb,.gltf,.bin,.png,.jpg,.jpeg" multiple style="max-width:100%;font-size:11px;color:#cbd6e9">
+<label for="clipSelect">Model animation</label><select id="clipSelect" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">No imported model</option></select>
+<div class="status" id="modelStatus">Use a rigged GLB model with embedded animation clips for best results.</div></div>
+<div class="group"><h3>FACIAL EXPRESSION</h3>
+<button class="face" data-face="neutral">Neutral</button><button class="face" data-face="happy">Happy</button><button class="face" data-face="sad">Sad</button><button class="face" data-face="angry">Angry</button>
+<label>Mouth movement</label><input id="mouth" type="range" min="0" max="1" step=".05" value="0">
+<div class="status" id="faceStatus">Facial controls work with models that include named morph targets (blend shapes).</div></div>
+<div class="group"><h3>MOVE CHARACTER</h3><label>Left ↔ Right</label><input id="moveX" type="range" min="-3" max="3" step=".1" value="0"><label>Turn</label><input id="turn" type="range" min="-180" max="180" value="0"></div>
+<div class="group"><h3>SCENE TIMELINE</h3>
+<div style="display:flex;gap:5px;flex-wrap:wrap"><button class="primary" id="timelinePlay">▶ Play movie</button><button id="timelinePause">Ⅱ Pause</button><button id="timelineStart">↤ Start</button></div>
+<label>Time: <span id="timeLabel">0.0s</span> / <span id="durationLabel">8.0s</span></label><input id="timeline" type="range" min="0" max="8" step=".1" value="0">
+<div class="status">A starter 8-second motion track. Scrub the timeline or press Play to preview a simple character move.</div></div>
+<div class="group"><h3>MOVIE SCENES & TIMELINE</h3>
+<div class="scene-tools"><button class="primary" id="newScene">＋ New scene</button><button id="deleteScene">Delete scene</button></div>
+<div class="timeline-scenes" id="sceneTabs"></div>
+<div class="multitrack-shell">
+  <div class="multitrack-heading"><strong>EDITING TRACKS</strong><span id="multiTrackTime">00:00 / 00:08</span></div>
+  <div id="multiTrackEditor" class="multitrack-editor" aria-label="Multi-track scene timeline"></div>
+  <div class="status">Tap a track to seek. Markers show saved camera, character and prop events. Dialogue, voice and music lanes show available media.</div>
+</div>
+<label>Selected scene duration: <span id="sceneDurationLabel">8</span>s</label>
+<input id="sceneDuration" type="range" min="2" max="60" step="1" value="8">
+<label for="sceneAction">Scene character action</label><select id="sceneAction" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="idle">Idle</option><option value="wave">Wave</option><option value="dance">Dance</option><option value="walk">Walk</option><option value="run">Run</option></select>
+<div class="track-label">CHARACTER ACTION TRACK · tap to seek</div><div class="track" id="actionTrack"><div class="track-segment" style="left:0;width:100%"></div></div>
+<label>Character voice recording</label>
+<label for="voiceSpeakerSelect">Speaking character</label><select id="voiceSpeakerSelect" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">Select an imported character</option></select>
+<label for="sceneEmotion">Dialogue facial emotion</label><select id="sceneEmotion" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="neutral">Neutral</option><option value="happy">Happy</option><option value="sad">Sad</option><option value="angry">Angry</option><option value="surprised">Surprised</option></select>
+<div class="status">The selected expression is applied to the speaking character while the voice plays, when the imported model has matching facial morph targets.</div>
+<div class="status">Lip movement follows the recorded voice volume when the model has a mouth/jaw morph target. This is audio-reactive lip movement, not phoneme-perfect speech animation.</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">
+<button id="voiceRecord" type="button">● Record voice</button>
+<button id="voiceStop" type="button" disabled>■ Stop recording</button>
+<button id="voicePlay" type="button">▶ Preview voice</button>
+</div>
+<div class="status" id="voiceStatus">Record a voice line for the selected scene. Microphone permission is required.</div>
+<label for="sceneDialogue">Scene dialogue / subtitles</label>
+<textarea id="sceneDialogue" rows="3" placeholder="Type what the characters say in this scene..." style="width:100%;resize:vertical;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"></textarea>
+<div class="status">Dialogue appears as subtitles during movie playback.</div>
+<label for="sceneTransition">Transition into this scene</label>
+<select id="sceneTransition" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="cut">Cut</option><option value="fade">Fade</option></select>
+<label for="sceneCamera">Scene camera shot</label><select id="sceneCamera" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="wide">Wide shot</option><option value="medium">Medium shot</option><option value="close">Close-up</option><option value="low">Low angle</option></select>
+<div class="track-label">CAMERA TRACK · tap to seek</div><div class="track" id="cameraTrack"><div class="track-segment" style="left:0;width:100%;background:#b27a50"></div></div>
+<div class="group" style="margin-top:10px"><h3>CAMERA KEYFRAMES</h3>
+<div class="status">Move the camera with touch or mouse, set a time, and save the view. Playback moves smoothly between saved views.</div>
+<label for="cameraMoveMode">Cinematic camera movement</label><select id="cameraMoveMode" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="static">Static / keyframes only</option><option value="orbit">Orbit around subject</option><option value="pan">Smooth pan</option><option value="dolly">Dolly in / out</option><option value="crane">Crane up / down</option></select>
+<label for="cameraMoveAmount">Movement intensity</label><input id="cameraMoveAmount" type="range" min="0" max="1" step=".05" value=".35" style="width:100%">
+<label for="cameraKeyframeTime">Camera keyframe time (seconds)</label><input id="cameraKeyframeTime" type="number" min="0" step=".1" value="0" style="width:100%">
+<div class="scene-tools"><button id="saveCameraKeyframe" type="button">Save current camera</button><button id="deleteCameraKeyframe" type="button">Delete selected</button></div>
+<label for="cameraKeyframeSelect">Saved camera views</label><select id="cameraKeyframeSelect" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">No camera keyframes</option></select>
+<div class="scene-tools"><button id="previewCameraKeyframe" type="button">Preview selected view</button></div>
+<div class="status" id="cameraKeyframeStatus">No camera keyframes saved for this scene.</div>
+<label for="cameraFollowSelect">Follow character</label>
+<select id="cameraFollowSelect" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">Camera follow off</option></select>
+<div class="scene-tools"><button id="cameraFollowToggle" type="button">Enable camera follow</button><button id="cameraFollowCenter" type="button">Center on character</button></div>
+<div class="status" id="cameraFollowStatus">Camera follow is off.</div></div>
+<div class="status" id="timelineStatus">Play movie to preview all scenes in sequence. Each scene uses its own action and camera.</div>
+</div>
+<div class="group"><h3>SCENE BUILDER</h3>
+<button class="primary" id="addCharacter">＋ Add character</button><button id="removeCharacter">Remove extra</button>
+<label>Background</label><select id="environment" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e">
+<option value="garden">Green garden</option><option value="studio">Blue studio</option><option value="night">Night sky</option><option value="sunset">Sunset</option></select>
+<label>Lighting mood</label><select id="lightingMood" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="cinematic">Cinematic</option><option value="soft">Soft daylight</option><option value="dramatic">Dramatic</option><option value="warm">Warm golden</option></select>
+<label for="fogDensity">Atmosphere / fog</label><input id="fogDensity" type="range" min="0" max="0.09" step="0.005" value="0.02" style="width:100%">
+<label for="weatherMode">Weather effects</label><select id="weatherMode" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="none">No weather</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="dust">Floating dust</option></select>
+<label style="display:flex;align-items:center;gap:8px"><input id="shadowToggle" type="checkbox" checked> Real-time shadows</label>
+<div class="status" id="environmentStatus">Cinematic lighting and atmosphere controls ready.</div>
+<label>Camera shot</label><select id="cameraShot" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e">
+<option value="wide">Wide shot</option><option value="medium">Medium shot</option><option value="close">Close-up</option><option value="low">Low angle</option></select>
+<div class="status" id="sceneStatus">1 character in scene.</div></div>
+<div class="group"><h3>MOVIE AUDIO</h3>
+<label for="audioFile">Import background music or voice (.mp3, .wav, .ogg)</label>
+<input id="audioFile" type="file" accept="audio/*" style="max-width:100%;font-size:11px;color:#cbd6e9">
+<label for="audioVolume">Audio volume</label><input id="audioVolume" type="range" min="0" max="1" step=".05" value=".7">
+<div style="display:flex;gap:5px;flex-wrap:wrap"><button id="audioMute">Mute audio</button><button id="audioRemove">Remove audio</button></div>
+<div class="status" id="audioStatus">No audio loaded. Import a local audio file to preview it with the movie.</div>
+<audio id="movieAudio" preload="metadata"></audio><audio id="sceneVoiceAudio" preload="auto"></audio>
+</div>
+<div class="group"><h3>IMPORTED CHARACTER LIBRARY</h3>
+<label for="libraryModelFiles">Import reusable GLB / GLTF character models</label>
+<input id="libraryModelFiles" type="file" accept=".glb,.gltf,.bin,.png,.jpg,.jpeg" multiple style="max-width:100%;font-size:11px;color:#cbd6e9">
+<label for="libraryModelSelect">Character asset</label>
+<select id="libraryModelSelect" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e">
+<option value="">No imported library models</option></select>
+<div class="scene-tools">
+<button class="primary" id="addLibraryModel" type="button" disabled>＋ Add to scene</button>
+<button id="removeLibraryModel" type="button" disabled>Remove asset</button><button id="removeImportedInstance" type="button">Remove last scene copy</button>
+</div>
+<div class="status" id="importedLibraryStatus">Import a model to create a reusable character asset. You can add multiple copies to the current scene.</div>
+</div>
+<div class="group"><h3>CHARACTER ANIMATION CONTROL</h3>
+<label for="animatedInstanceSelect">Character in scene</label>
+<select id="animatedInstanceSelect" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">No imported character copies</option></select>
+<label for="instanceClipSelect">Animation clip</label>
+<select id="instanceClipSelect" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">No animation clips</option></select>
+<div class="scene-tools">
+<button class="primary" id="playInstanceAnimation" type="button" disabled>▶ Play</button>
+<button id="stopInstanceAnimation" type="button" disabled>■ Stop</button>
+<button id="resetInstanceAnimation" type="button" disabled>↺ Reset</button>
+</div>
+<div class="status" id="instanceAnimationStatus">Add an imported animated character, then select its animation clip.</div>
+</div>
+<div class="group"><h3>CHARACTER POSITION & CHOREOGRAPHY</h3>
+<div class="status">Select an imported character above, then adjust only that character's position, facing direction and size.</div>
+<div class="scene-tools">
+  <div style="flex:1;min-width:92px"><label for="instancePosX">Position X</label><input id="instancePosX" type="number" min="-20" max="20" step=".1" value="0" style="width:100%"></div>
+  <div style="flex:1;min-width:92px"><label for="instancePosY">Position Y</label><input id="instancePosY" type="number" min="-10" max="20" step=".1" value="0" style="width:100%"></div>
+  <div style="flex:1;min-width:92px"><label for="instancePosZ">Position Z</label><input id="instancePosZ" type="number" min="-20" max="20" step=".1" value="0" style="width:100%"></div>
+</div>
+<label for="instanceRotationY">Facing direction (Y rotation)</label><input id="instanceRotationY" type="range" min="-180" max="180" step="1" value="0" style="width:100%">
+<div class="status" id="instanceRotationLabel">0°</div>
+<label for="instanceScale">Character size</label><input id="instanceScale" type="range" min=".1" max="3" step=".05" value="1" style="width:100%">
+<div class="status" id="instanceScaleLabel">100%</div>
+<div class="scene-tools">
+<button id="placeInstanceLeft" type="button">← Left</button><button id="placeInstanceCenter" type="button">Center</button><button id="placeInstanceRight" type="button">Right →</button><button id="resetInstanceTransform" type="button">Reset transform</button>
+</div>
+<div class="status" id="instanceTransformStatus">Choose an imported character to edit its transform.</div>
+</div>
+<div class="group"><h3>SCENE CHOREOGRAPHY TRACK</h3>
+<div class="status">Create a start and end pose for a character in the selected movie scene. Playback moves it smoothly between those poses.</div>
+<label for="choreoInstanceSelect">Character</label>
+<select id="choreoInstanceSelect" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">No imported character copies</option></select>
+<div class="scene-tools">
+<button id="captureChoreoStart" type="button">Set current pose as START</button>
+<button id="captureChoreoEnd" type="button">Set current pose as END</button>
+</div>
+<div class="scene-tools">
+<button id="applyChoreoStart" type="button">Preview start pose</button>
+<button id="applyChoreoEnd" type="button">Preview end pose</button>
+<button id="clearChoreoTrack" type="button">Clear track</button>
+</div>
+<div class="status" id="choreoStatus">Add an imported character, select a scene, then record its start and end poses.</div>
+<label for="choreoMotionSelect">Animation at this keyframe</label>
+<select id="choreoMotionSelect" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e">
+<option value="keep">Keep current animation</option><option value="idle">Idle / stop</option><option value="walk">Walk</option><option value="run">Run</option><option value="wave">Wave</option><option value="dance">Dance</option>
+</select>
+<div class="status">Walk, run, wave and dance use matching animation clips embedded in the imported 3D model.</div>
+<label for="choreoEasingSelect">Movement curve to the next keyframe</label>
+<select id="choreoEasingSelect" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e">
+<option value="linear">Linear · constant speed</option>
+<option value="ease-in">Ease in · start slowly</option>
+<option value="ease-out">Ease out · finish slowly</option>
+<option value="smooth">Smooth · slow start and finish</option>
+</select>
+<label for="choreoKeyframeTime">Keyframe time (seconds)</label>
+<input id="choreoKeyframeTime" type="number" min="0" step=".1" value="0" style="width:100%">
+<div class="scene-tools">
+<button id="addChoreoKeyframe" type="button">Add / update keyframe</button>
+<button id="deleteChoreoKeyframe" type="button">Delete selected keyframe</button>
+</div>
+<label for="choreoKeyframeSelect">Saved keyframes</label>
+<select id="choreoKeyframeSelect" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">No keyframes yet</option></select>
+<div class="scene-tools"><button id="applyChoreoKeyframe" type="button">Preview selected keyframe</button></div>
+</div>
+<div class="group"><h3>CHARACTER INTERACTION & SCENE BLOCKING</h3>
+<div class="status">Create a simple interaction rule between two imported characters. During playback, the acting character will turn to face the target character. Rules are stored per scene.</div>
+<label for="interactionActor">Acting character</label><select id="interactionActor" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">Add imported characters first</option></select>
+<label for="interactionTarget">Target character</label><select id="interactionTarget" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">Add imported characters first</option></select>
+<div class="scene-tools"><button class="primary" id="addFaceInteraction" type="button">＋ Add face-to-face interaction</button><button id="removeFaceInteraction" type="button">Remove selected rule</button></div>
+<label for="interactionRules">Saved interactions in this scene</label><select id="interactionRules" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">No interaction rules</option></select>
+<div class="status" id="interactionStatus">Add two imported character copies to set up an interaction.</div>
+</div>
+<div class="group"><h3>OBJECT INTERACTION & PROP ACTIONS</h3>
+<div class="status">Schedule prop actions on the scene timeline. Pickup and carry can attach a prop to a detected hand bone; place and throw release it back into the scene.</div>
+<label for="objectActor">Character</label><select id="objectActor" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">Add imported characters first</option></select>
+<label for="objectProp">Prop</label><select id="objectProp" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">Add a prop first</option></select>
+<label for="objectHandSide">Hand attachment</label><select id="objectHandSide" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="right">Right hand</option><option value="left">Left hand</option></select>
+<label for="objectAction">Action</label><select id="objectAction" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="pickup">Pick up</option><option value="carry">Carry</option><option value="place">Place on ground</option><option value="throw">Throw</option></select>
+<label for="objectActionTime">Action time (seconds)</label><input id="objectActionTime" type="number" min="0" step=".1" value="0" style="width:100%">
+<div class="scene-tools"><button class="primary" id="addObjectAction" type="button">＋ Add prop action</button><button id="removeObjectAction" type="button">Remove selected</button></div>
+<label for="objectActionList">Scheduled prop actions</label><select id="objectActionList" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">No prop actions</option></select>
+<div class="status" id="objectActionStatus">Add an imported character and a prop to begin.</div>
+</div>
+<div class="group"><h3>CHARACTER ARM & HAND RIGGING</h3>
+<div class="status">Preview basic arm poses on imported rigged characters. Bone names vary by model, so compatible arm, forearm and hand bones are detected automatically.</div>
+<label for="rigActor">Character</label><select id="rigActor" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="">Add imported characters first</option></select>
+<label for="rigSide">Arm</label><select id="rigSide" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="right">Right arm</option><option value="left">Left arm</option><option value="both">Both arms</option></select>
+<label for="rigPose">Pose</label><select id="rigPose" style="width:100%;padding:9px;border-radius:8px;background:#26344d;color:white;border:1px solid #41516e"><option value="relaxed">Relaxed</option><option value="reach">Reach forward</option><option value="hold">Hold object</option><option value="raise">Raise hand</option><option value="throw">Throw preparation</option></select>
+<div class="scene-tools"><button class="primary" id="applyRigPose" type="button">Apply arm pose</button><button id="resetRigPose" type="button">Reset arm pose</button></div>
+<label>IK target relative to character (X / Y / Z)</label>
+<div class="scene-tools">
+<input id="ikTargetX" type="number" step=".1" value=".8" aria-label="IK target X" style="min-width:0;width:31%">
+<input id="ikTargetY" type="number" step=".1" value="1.2" aria-label="IK target Y" style="min-width:0;width:31%">
+<input id="ikTargetZ" type="number" step=".1" value=".4" aria-label="IK target Z" style="min-width:0;width:31%">
+</div>
+<div class="scene-tools"><button class="primary" id="solveArmIK" type="button">Reach target (IK)</button><button id="clearArmIK" type="button">Clear IK target</button></div>
+<div class="status" id="ikStatus">Set a target and solve the selected arm. Basic two-joint CCD IK requires compatible upper-arm, forearm and hand bones.</div>
+<div class="status" id="rigStatus">Choose an imported character to inspect its arm rig.</div>
+</div>
+<div class="group"><h3>ASSET LIBRARY</h3>
+<div class="status">Reusable starter assets for your scenes. Add multiple copies and arrange them in the 3D viewport.</div>
+<label>Characters</label>
+<div class="scene-tools">
+<button class="primary" id="libraryAddHero" type="button">＋ Add hero</button>
+<button id="libraryAddFriend" type="button">＋ Add friend</button>
+</div>
+<label>Costume palette</label>
+<div class="scene-tools">
+<button id="costumeBlue" type="button">Blue</button>
+<button id="costumeRed" type="button">Red</button>
+<button id="costumeGreen" type="button">Green</button>
+<button id="costumeGold" type="button">Gold</button>
+</div>
+<label>Props</label>
+<div class="scene-tools">
+<button id="propTree" type="button">🌳 Tree</button>
+<button id="propBench" type="button">🪑 Bench</button>
+<button id="propBall" type="button">⚽ Ball</button>
+<button id="propBox" type="button">📦 Crate</button>
+<button id="propUndo" type="button">Undo prop</button>
+</div>
+<div class="status" id="libraryStatus">Starter character and simple 3D props are ready to add.</div>
+</div>
+<div class="group"><h3>WORLD</h3><button id="day">Daylight</button><button id="sunset">Sunset</button><button id="reset">Reset view</button></div>
+<div class="group"><h3>PROJECT STATUS</h3><div class="status">Milestone 1 prototype: interactive 3D scene, cartoon character, camera orbit, movement and simple animation controls.<br><br>Scene builder: add/remove sample characters, switch environments and choose camera shots. GLB/GLTF import and animation controls are included.</div></div>
+</aside></main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
+const canvas=document.querySelector('#view'),stage=document.querySelector('#stage');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#9bc9e9');scene.fog=new THREE.Fog('#9bc9e9',15,32);
+const camera=new THREE.PerspectiveCamera(42,1,.1,100);let yaw=0.45,pitch=.28,dist=9,drag=false,px=0,py=0;
+const cameraLookTarget=new THREE.Vector3(0,1.2,0);
+let cameraFollowEnabled=false;
+let cameraFollowInstanceId=null;
+const hemi=new THREE.HemisphereLight(0xdceeff,0x566044,2);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0d2,3);sun.position.set(-4,8,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const fillLight=new THREE.DirectionalLight(0x9fc8ff,.45);fillLight.position.set(5,4,-4);scene.add(fillLight);
+const rimLight=new THREE.DirectionalLight(0xffc18a,.35);rimLight.position.set(0,5,6);scene.add(rimLight);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:'#6d9b63',roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(30,30,0x52704c,0x78916a);grid.position.y=.012;scene.add(grid);
+function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.72})}
+const skin=mat('#f3b982'),shirt=mat('#397bd0'),pants=mat('#263858'),dark=mat('#263044'),white=mat('#fff8e9'),hair=mat('#493126');
+const character=new THREE.Group();scene.add(character);
+function sphere(parent,m,x,y,z,sx,sy,sz){const o=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;parent.add(o);return o}
+sphere(character,pants,0,.65,0,.34,.48,.22);
+const torso=sphere(character,shirt,0,1.48,0,.48,.62,.29);
+const head=new THREE.Group();head.position.y=2.35;character.add(head);
+sphere(head,skin,0,0,0,.43,.48,.39);sphere(head,hair,0,.34,-.04,.44,.22,.4);
+for(const x of [-.16,.16]){sphere(head,white,x,.06,.34,.09,.105,.045);sphere(head,dark,x,.06,.38,.045,.06,.025)}
+sphere(head,skin,0,-.1,.39,.09,.07,.08);
+for(const x of [-.19,.19]){const arm=new THREE.Group();arm.position.set(x,1.82,0);character.add(arm);sphere(arm,shirt,0,-.28,0,.16,.38,.16);sphere(arm,skin,0,-.63,.02,.14,.15,.14);arm.rotation.z=x<0?-.18:.18;character.userData[x<0?'left':'right']=arm}
+for(const x of [-.18,.18]){sphere(character,dark,x,.12,0,.16,.12,.27)}
+const sampleCharacter=character.clone(true);
+const extraCharacters=[];
+// friendly little stage props
+for(let i=0;i<8;i++){let a=i*Math.PI/4;let tree=new THREE.Group();tree.position.set(Math.cos(a)*5,0,Math.sin(a)*5);scene.add(tree);let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,.8,8),mat('#765038'));trunk.position.y=.4;tree.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(.65,12,10),mat(i%2?'#3d885d':'#4c9b69'));crown.position.y=1.15;tree.add(crown);trunk.castShadow=crown.castShadow=true}
+let mode='idle',t=0;
+let timelineTime=0,timelinePlaying=false;
+const timeline=document.querySelector('#timeline'),timeLabel=document.querySelector('#timeLabel');
+const durationLabel=document.querySelector('#durationLabel');
+const faceStatus=document.querySelector('#faceStatus');
+let faceMeshes=[];
+function scanMorphTargets(root){
+  faceMeshes=[];
+  root.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetInfluences)faceMeshes.push(o);});
+  faceStatus.textContent=faceMeshes.length?`Found facial morph targets on ${faceMeshes.length} mesh(es).`:'No facial morph targets found. Try a face-rigged character model.';
+}
+function setFace(kind){
+  let matched=0;
+  const terms={neutral:[],happy:['smile','happy','joy'],sad:['sad','frown'],angry:['angry','mad','browdown'],};
+  faceMeshes.forEach(mesh=>{
+    Object.entries(mesh.morphTargetDictionary).forEach(([name,index])=>{
+      const n=name.toLowerCase();
+      const all=['smile','happy','joy','sad','frown','angry','mad','browdown','mouthopen','jawopen','blink'];
+      if(all.some(k=>n.includes(k))){mesh.morphTargetInfluences[index]=0;}
+      if((terms[kind]||[]).some(k=>n.includes(k))){mesh.morphTargetInfluences[index]=.85;matched++;}
+    });
+  });
+  if(faceMeshes.length)faceStatus.textContent=matched?`${kind} expression applied.`:'This model has no matching '+kind+' expression target.';
+}
+document.querySelectorAll('.face').forEach(b=>b.addEventListener('click',()=>setFace(b.dataset.face)));
+document.querySelector('#mouth').addEventListener('input',e=>{
+  let found=0;
+  faceMeshes.forEach(mesh=>Object.entries(mesh.morphTargetDictionary).forEach(([name,index])=>{
+    if(/mouth.?open|jaw.?open|viseme.?aa/i.test(name)){mesh.morphTargetInfluences[index]=+e.target.value;found++;}
+  }));
+  if(faceMeshes.length&&!found)faceStatus.textContent='No mouth-open morph target found in this model.';
+});
+timeline.addEventListener('input',()=>{timelineTime=+timeline.value;applyTimeline();});
+document.querySelector('#timelinePlay').onclick=()=>{
+  if(activeSceneIndex===movieScenes.length-1&&timelineTime>=movieScenes[activeSceneIndex].duration){activeSceneIndex=0;timelineTime=0;renderSceneTabs();}
+  timelinePlaying=true;document.querySelector('#timelinePlay').textContent='▶ Playing…';startMovieAudio();
+};
+document.querySelector('#timelinePause').onclick=()=>{timelinePlaying=false;sceneVoiceAudio.pause();pauseMovieAudio();updateMovieSubtitle();document.querySelector('#timelinePlay').textContent='▶ Resume movie';};
+document.querySelector('#timelineStart').onclick=()=>{timelinePlaying=false;sceneVoiceAudio.pause();pauseMovieAudio();restartMovieAudio();activeSceneIndex=0;timelineTime=0;renderSceneTabs();applyTimeline();document.querySelector('#timelinePlay').textContent='▶ Play movie';};
+function applyChoreoMotion(instance,motion){
+  if(!instance||!motion||motion==='keep')return;
+  const actions=instance.userData.animationActions||[];
+  const active=instance.userData.activeAnimation;
+  if(motion==='idle'){
+    instance.userData.animationMixer?.stopAllAction();
+    instance.userData.activeAnimation=null;
+    return;
+  }
+  const match=actions.find(item=>item.name.toLowerCase().includes(motion));
+  if(!match?.action){
+    // No suitable embedded clip: leave the current animation unchanged.
+    return;
+  }
+  if(active===match.action)return;
+  instance.userData.animationMixer?.stopAllAction();
+  match.action.reset().fadeIn(.18).play();
+  instance.userData.activeAnimation=match.action;
+}
+function applySceneChoreography(progress){
+  const scene=movieScenes[activeSceneIndex];
+  if(!scene?.choreography)return;
+  const sceneTime=Math.max(0,Math.min(Number(scene.duration)||8,progress*(Number(scene.duration)||8)));
+  importedCharacterInstances.forEach(instance=>{
+    const track=scene.choreography[String(instance.userData.instanceId)];
+    if(!track)return;
+    let frames=Array.isArray(track.keyframes)?track.keyframes.slice().sort((a,b)=>a.time-b.time):[];
+    // Convert legacy START/END poses into equivalent keyframes when opening older project data.
+    if(!frames.length&&track.start&&track.end)frames=[{time:0,pose:track.start},{time:Number(scene.duration)||8,pose:track.end}];
+    if(!frames.length)return;
+    if(frames.length===1){
+      applyChoreoMotion(instance,frames[0].motion);
+      const p=frames[0].pose;instance.position.set(p.x,p.y,p.z);instance.rotation.y=p.rotationY;instance.scale.setScalar(p.scale);return;
+    }
+    let left=frames[0],right=frames[frames.length-1];
+    if(sceneTime<=frames[0].time){right=frames[0];left=frames[0];}
+    else if(sceneTime>=frames[frames.length-1].time){left=frames[frames.length-1];right=left;}
+    else{
+      for(let i=0;i<frames.length-1;i++)if(sceneTime>=frames[i].time&&sceneTime<=frames[i+1].time){left=frames[i];right=frames[i+1];break;}
+    }
+    applyChoreoMotion(instance,left.motion||'keep');
+    const span=right.time-left.time;
+    let t=span>0?Math.max(0,Math.min(1,(sceneTime-left.time)/span)):0;
+    const easing=left.easing||'linear';
+    if(easing==='ease-in')t=t*t;
+    else if(easing==='ease-out')t=1-(1-t)*(1-t);
+    else if(easing==='smooth')t=t*t*(3-2*t);
+    const a=left.pose,b=right.pose,mix=(from,to)=>from+(to-from)*t;
+    instance.position.set(mix(a.x,b.x),mix(a.y,b.y),mix(a.z,b.z));
+    instance.rotation.y=mix(a.rotationY,b.rotationY);
+    instance.scale.setScalar(mix(a.scale,b.scale));
+  });
+}
+const cameraKeyframeTime=document.querySelector('#cameraKeyframeTime');
+const cameraKeyframeSelect=document.querySelector('#cameraKeyframeSelect');
+const cameraKeyframeStatus=document.querySelector('#cameraKeyframeStatus');
+function currentCameraFrames(){
+  const current=movieScenes[activeSceneIndex];
+  current.cameraKeyframes=Array.isArray(current.cameraKeyframes)?current.cameraKeyframes:[];
+  return current.cameraKeyframes;
+}
+function refreshCameraKeyframes(){
+  const frames=currentCameraFrames().slice().sort((a,b)=>a.time-b.time);
+  cameraKeyframeSelect.innerHTML='';
+  if(!frames.length){cameraKeyframeSelect.add(new Option('No camera keyframes',''));cameraKeyframeStatus.textContent='No camera keyframes saved for this scene.';return;}
+  frames.forEach(frame=>cameraKeyframeSelect.add(new Option(`${frame.time.toFixed(1)}s · camera view`,String(frame.time))));
+  if(!frames.some(frame=>String(frame.time)===cameraKeyframeSelect.value))cameraKeyframeSelect.value=String(frames[0].time);
+  cameraKeyframeStatus.textContent=`${frames.length} camera keyframe(s) saved in ${movieScenes[activeSceneIndex].name}.`;
+}
+function saveCameraKeyframe(){
+  const scene=movieScenes[activeSceneIndex],time=Math.max(0,Math.min(Number(scene.duration)||8,Number(cameraKeyframeTime.value)||0));
+  const frames=currentCameraFrames(),frame={time,pose:{yaw,pitch,dist,target:{x:cameraLookTarget.x,y:cameraLookTarget.y,z:cameraLookTarget.z}}};
+  const index=frames.findIndex(item=>Math.abs(item.time-time)<.001);
+  if(index>=0)frames[index]=frame;else frames.push(frame);
+  frames.sort((a,b)=>a.time-b.time);refreshCameraKeyframes();cameraKeyframeSelect.value=String(time);
+  cameraKeyframeStatus.textContent=`Saved camera view at ${time.toFixed(1)}s.`;
+}
+function previewCameraKeyframe(){
+  const time=Number(cameraKeyframeSelect.value),frame=currentCameraFrames().find(item=>Math.abs(item.time-time)<.001);
+  if(!frame)return;
+  yaw=frame.pose.yaw;pitch=frame.pose.pitch;dist=frame.pose.dist;if(frame.pose.target)cameraLookTarget.set(frame.pose.target.x,frame.pose.target.y,frame.pose.target.z);cameraUpdate();cameraKeyframeTime.value=String(frame.time);
+  cameraKeyframeStatus.textContent=`Previewing camera view at ${frame.time.toFixed(1)}s.`;
+}
+function deleteCameraKeyframe(){
+  const time=Number(cameraKeyframeSelect.value),frames=currentCameraFrames(),before=frames.length;
+  movieScenes[activeSceneIndex].cameraKeyframes=frames.filter(item=>Math.abs(item.time-time)>.001);
+  refreshCameraKeyframes();cameraKeyframeStatus.textContent=frames.length<before?`Deleted camera keyframe at ${time.toFixed(1)}s.`:'Select a camera keyframe to delete.';
+}
+function applySceneCameraKeyframes(progress){
+  const current=movieScenes[activeSceneIndex],frames=(current?.cameraKeyframes||[]).slice().sort((a,b)=>a.time-b.time);
+  const duration=Number(current?.duration)||8;
+  const sceneTime=Math.max(0,Math.min(duration,progress*duration));
+  const shots={wide:[.45,.28,10],medium:[.35,.2,6.8],close:[.2,.12,4.3],low:[.35,-.08,7.2]};
+  const base=shots[current?.camera||'wide']||shots.wide;
+  let baseYaw=base[0],basePitch=base[1],baseDist=base[2];
+  let target={x:0,y:1.2,z:0};
+  if(frames.length){
+    let left=frames[0],right=frames[frames.length-1];
+    if(sceneTime<=frames[0].time)left=right=frames[0];
+    else if(sceneTime>=frames[frames.length-1].time)left=right=frames[frames.length-1];
+    else for(let i=0;i<frames.length-1;i++)if(sceneTime>=frames[i].time&&sceneTime<=frames[i+1].time){left=frames[i];right=frames[i+1];break;}
+    const span=right.time-left.time,t=span>0?Math.max(0,Math.min(1,(sceneTime-left.time)/span)):0,mix=(a,b)=>a+(b-a)*t;
+    baseYaw=mix(left.pose.yaw,right.pose.yaw);
+    basePitch=mix(left.pose.pitch,right.pose.pitch);
+    baseDist=mix(left.pose.dist,right.pose.dist);
+    const a=left.pose.target||target,b=right.pose.target||a;
+    target={x:mix(a.x,b.x),y:mix(a.y,b.y),z:mix(a.z,b.z)};
+  }
+  yaw=baseYaw;pitch=basePitch;dist=baseDist;cameraLookTarget.set(target.x,target.y,target.z);
+  const mode=current?.cameraMove||'static',amount=Number(current?.cameraMoveAmount??.35);
+  const phase=progress*Math.PI*2;
+  if(mode==='orbit'){yaw+=Math.sin(phase)*amount*.7;pitch+=Math.sin(phase*.5)*amount*.12;}
+  else if(mode==='pan'){cameraLookTarget.x+=Math.sin(phase)*amount*1.5;}
+  else if(mode==='dolly'){dist=Math.max(2.5,dist+Math.sin(phase)*amount*2.2);}
+  else if(mode==='crane'){cameraLookTarget.y+=Math.sin(phase)*amount*.9;}
+}
+cameraKeyframeTime.addEventListener('change',()=>{const d=Number(movieScenes[activeSceneIndex].duration)||8;cameraKeyframeTime.value=String(Math.max(0,Math.min(d,Number(cameraKeyframeTime.value)||0)));});
+cameraKeyframeSelect.addEventListener('change',()=>{if(cameraKeyframeSelect.value!=='')cameraKeyframeTime.value=cameraKeyframeSelect.value;});
+document.querySelector('#saveCameraKeyframe').addEventListener('click',saveCameraKeyframe);
+document.querySelector('#deleteCameraKeyframe').addEventListener('click',deleteCameraKeyframe);
+document.querySelector('#previewCameraKeyframe').addEventListener('click',previewCameraKeyframe);
+const interactionActor=document.querySelector('#interactionActor');
+const interactionTarget=document.querySelector('#interactionTarget');
+const interactionRules=document.querySelector('#interactionRules');
+const interactionStatus=document.querySelector('#interactionStatus');
+function interactionName(instance){return `${instance.userData.libraryAssetName} · copy ${instance.userData.instanceId}`;}
+function refreshInteractionControls(){
+  if(!interactionActor)return;
+  const actor=interactionActor.value,target=interactionTarget.value;
+  [interactionActor,interactionTarget].forEach(select=>{
+    const previous=select.value;select.innerHTML='';
+    if(!importedCharacterInstances.length)select.add(new Option('Add imported characters first',''));
+    importedCharacterInstances.forEach(instance=>select.add(new Option(interactionName(instance),String(instance.userData.instanceId))));
+    select.value=importedCharacterInstances.some(instance=>String(instance.userData.instanceId)===previous)?previous:(select.options[0]?.value||'');
+  });
+  refreshInteractionRules();
+  if(typeof refreshObjectInteractionControls==='function')refreshObjectInteractionControls();
+}
+function refreshInteractionRules(){
+  if(!interactionRules)return;
+  const rules=currentChoreoScene()?.interactions||[];interactionRules.innerHTML='';
+  if(!rules.length)interactionRules.add(new Option('No interaction rules',''));
+  rules.forEach((rule,index)=>{
+    const a=importedCharacterInstances.find(item=>item.userData.instanceId===rule.actorId);
+    const b=importedCharacterInstances.find(item=>item.userData.instanceId===rule.targetId);
+    interactionRules.add(new Option(`${a?interactionName(a):'Missing actor'} faces ${b?interactionName(b):'missing target'}`,String(index)));
+  });
+  interactionStatus.textContent=rules.length?`${rules.length} face-to-face interaction rule(s) in ${currentChoreoScene().name}.`:'No interaction rules saved for this scene.';
+}
+function applySceneInteractions(){
+  const rules=currentChoreoScene()?.interactions||[];
+  rules.forEach(rule=>{
+    const actor=importedCharacterInstances.find(item=>item.userData.instanceId===rule.actorId);
+    const target=importedCharacterInstances.find(item=>item.userData.instanceId===rule.targetId);
+    if(!actor||!target||actor===target)return;
+    const dx=target.position.x-actor.position.x,dz=target.position.z-actor.position.z;
+    if(Math.hypot(dx,dz)>.001)actor.rotation.y=Math.atan2(dx,dz);
+  });
+}
+interactionActor?.addEventListener('change',()=>{if(interactionActor.value===interactionTarget.value&&interactionTarget.options.length>1)interactionTarget.selectedIndex=(interactionTarget.selectedIndex+1)%interactionTarget.options.length;});
+document.querySelector('#addFaceInteraction')?.addEventListener('click',()=>{
+  const actorId=Number(interactionActor.value),targetId=Number(interactionTarget.value);
+  if(!actorId||!targetId||actorId===targetId){interactionStatus.textContent='Choose two different imported characters.';return;}
+  const scene=currentChoreoScene();scene.interactions=scene.interactions||[];
+  if(!scene.interactions.some(rule=>rule.actorId===actorId&&rule.targetId===targetId))scene.interactions.push({actorId,targetId,type:'face'});
+  refreshInteractionRules();
+});
+document.querySelector('#removeFaceInteraction')?.addEventListener('click',()=>{
+  const scene=currentChoreoScene(),index=Number(interactionRules.value);
+  if(!scene||interactionRules.value==='')return;
+  scene.interactions=(scene.interactions||[]).filter((_,i)=>i!==index);refreshInteractionRules();
+});
+const objectActorSelect=document.querySelector('#objectActor');
+const objectPropSelect=document.querySelector('#objectProp');
+const objectActionSelect=document.querySelector('#objectAction');
+const objectActionTime=document.querySelector('#objectActionTime');
+const objectActionList=document.querySelector('#objectActionList');
+const objectActionStatus=document.querySelector('#objectActionStatus');
+function currentObjectActions(){
+  const current=movieScenes[activeSceneIndex];
+  current.objectActions=Array.isArray(current.objectActions)?current.objectActions:[];
+  return current.objectActions;
+}
+function refreshObjectInteractionControls(){
+  if(!objectActorSelect)return;
+  const actorPrevious=objectActorSelect.value,propPrevious=objectPropSelect.value;
+  objectActorSelect.innerHTML='';objectPropSelect.innerHTML='';
+  if(!importedCharacterInstances.length)objectActorSelect.add(new Option('Add imported characters first',''));
+  importedCharacterInstances.forEach(item=>objectActorSelect.add(new Option(interactionName(item),String(item.userData.instanceId))));
+  if(!libraryProps.length)objectPropSelect.add(new Option('Add a prop first',''));
+  libraryProps.forEach((prop,index)=>objectPropSelect.add(new Option(`${prop.userData.propKind||'Prop'} · ${index+1}`,String(prop.userData.propId))));
+  if([...objectActorSelect.options].some(o=>o.value===actorPrevious))objectActorSelect.value=actorPrevious;
+  if([...objectPropSelect.options].some(o=>o.value===propPrevious))objectPropSelect.value=propPrevious;
+  refreshObjectActionList();
+}
+function refreshObjectActionList(){
+  if(!objectActionList)return;
+  const actions=currentObjectActions().slice().sort((a,b)=>a.time-b.time);
+  objectActionList.innerHTML='';
+  if(!actions.length)objectActionList.add(new Option('No prop actions',''));
+  actions.forEach((item,index)=>{
+    const actor=importedCharacterInstances.find(x=>x.userData.instanceId===item.actorId);
+    const prop=libraryProps.find(x=>x.userData.propId===item.propId);
+    objectActionList.add(new Option(`${Number(item.time).toFixed(1)}s · ${item.type} · ${actor?.userData.libraryAssetName||'Character'} → ${prop?.userData.propKind||'missing prop'}`,String(index)));
+  });
+  objectActionStatus.textContent=actions.length?`${actions.length} prop action(s) scheduled in ${movieScenes[activeSceneIndex].name}.`:'No prop actions saved for this scene.';
+}
+function applySceneObjectActions(){
+  const now=timelineTime;
+  // Detach props first, then restore their original scene transforms. This makes timeline scrubbing repeatable.
+  libraryProps.forEach(prop=>{
+    scene.attach(prop);
+    if(prop.userData.initialPosition)prop.position.copy(prop.userData.initialPosition);
+    if(prop.userData.initialQuaternion)prop.quaternion.copy(prop.userData.initialQuaternion);
+    else prop.rotation.y=prop.userData.initialRotationY||0;
+    if(prop.userData.initialScale)prop.scale.copy(prop.userData.initialScale);
+  });
+  const actions=currentObjectActions().slice().sort((a,b)=>a.time-b.time);
+  actions.forEach(action=>{
+    if(now<action.time)return;
+    const actor=importedCharacterInstances.find(item=>item.userData.instanceId===action.actorId);
+    const prop=libraryProps.find(item=>item.userData.propId===action.propId);
+    if(!actor||!prop)return;
+    const side=action.handSide==='left'?'left':'right';
+    const rig=detectArmRig(actor);
+    const hand=rig?.[side]?.hand;
+    const offset=new THREE.Vector3(.48,.95,.18).applyAxisAngle(new THREE.Vector3(0,1,0),actor.rotation.y);
+    if(action.type==='pickup'||action.type==='carry'){
+      if(hand){
+        hand.attach(prop);
+        prop.position.set(0,.10,.10);
+        prop.rotation.set(0,0,0);
+      }else{
+        // Honest fallback for rigs without a detected hand bone.
+        scene.attach(prop);
+        prop.position.copy(actor.position).add(offset);
+        prop.rotation.y=actor.rotation.y;
+      }
+    }else if(action.type==='place'){
+      scene.attach(prop);
+      prop.position.set(actor.position.x+offset.x,0,actor.position.z+offset.z);
+      prop.rotation.set(0,actor.rotation.y,0);
+    }else if(action.type==='throw'){
+      scene.attach(prop);
+      const elapsed=Math.max(0,now-action.time),flight=Math.min(elapsed,1.4);
+      const direction=new THREE.Vector3(Math.sin(actor.rotation.y),0,Math.cos(actor.rotation.y));
+      const origin=actor.position.clone().add(offset);
+      prop.position.copy(origin).addScaledVector(direction,flight*3.2);
+      prop.position.y=Math.max(.38,origin.y+flight*2.1-4.9*flight*flight);
+      prop.rotation.x=flight*5;prop.rotation.z=flight*3;
+    }
+  });
+}
+objectActorSelect.addEventListener('change',()=>{});
+document.querySelector('#addObjectAction').addEventListener('click',()=>{
+  const actorId=Number(objectActorSelect.value),propId=Number(objectPropSelect.value),type=objectActionSelect.value;
+  if(!actorId||!propId||!importedCharacterInstances.some(x=>x.userData.instanceId===actorId)||!libraryProps.some(x=>x.userData.propId===propId)){
+    objectActionStatus.textContent='Choose an imported character and an existing prop.';return;
+  }
+  const time=Math.max(0,Math.min(Number(movieScenes[activeSceneIndex].duration)||8,Number(objectActionTime.value)||0));
+  currentObjectActions().push({actorId,propId,type,time,handSide:document.querySelector('#objectHandSide').value});
+  refreshObjectActionList();applyTimeline();updateMultiTrackTimeline();
+});
+document.querySelector('#removeObjectAction').addEventListener('click',()=>{
+  if(objectActionList.value==='')return;
+  const index=Number(objectActionList.value),sorted=currentObjectActions().slice().sort((a,b)=>a.time-b.time),target=sorted[index];
+  if(target){const original=currentObjectActions().indexOf(target);if(original>=0)currentObjectActions().splice(original,1);}
+  refreshObjectActionList();applyTimeline();updateMultiTrackTimeline();
+});
+
+// Basic imported-character arm rig detection and pose preview.
+const rigActorSelect=document.querySelector('#rigActor');
+const rigSideSelect=document.querySelector('#rigSide');
+const rigPoseSelect=document.querySelector('#rigPose');
+const rigStatus=document.querySelector('#rigStatus');
+const rigBoneCache=new WeakMap();
+const rigPoseAngles={
+  relaxed:{upper:[0,0,0],fore:[0,0,0],hand:[0,0,0]},
+  reach:{upper:[-.42,0,0],fore:[-.25,0,0],hand:[0,0,0]},
+  hold:{upper:[-.62,0,0],fore:[-.72,0,0],hand:[-.12,0,0]},
+  raise:{upper:[0,0,-1.18],fore:[0,0,-.28],hand:[0,0,0]},
+  throw:{upper:[-.9,0,0],fore:[-.95,0,0],hand:[-.18,0,0]}
+};
+function rigSideMatch(name,side){
+  const n=name.toLowerCase();
+  const left=/(left|_l\\b|\\.l\\b|^l[_-])/.test(n),right=/(right|_r\\b|\\.r\\b|^r[_-])/.test(n);
+  return side==='left'?left:side==='right'?right: left||right;
+}
+function detectArmRig(instance){
+  if(rigBoneCache.has(instance))return rigBoneCache.get(instance);
+  const bones=[];
+  instance.traverse(node=>{
+    if(!node.isBone)return;
+    const n=node.name.toLowerCase();
+    if(/arm|shoulder|clavicle|elbow|forearm|wrist|hand/.test(n))bones.push(node);
+  });
+  const result={left:[],right:[],all:bones};
+  for(const side of ['left','right']){
+    const candidates=bones.filter(b=>rigSideMatch(b.name,side));
+    result[side]={
+      upper:candidates.find(b=>/(upper.?arm|arm)/.test(b.name.toLowerCase())&&!/(fore|lower)/.test(b.name.toLowerCase()))||candidates.find(b=>/(shoulder|clavicle)/.test(b.name.toLowerCase())),
+      fore:candidates.find(b=>/(forearm|lower.?arm|elbow)/.test(b.name.toLowerCase())),
+      hand:candidates.find(b=>/(hand|wrist)/.test(b.name.toLowerCase()))
+    };
+  }
+  rigBoneCache.set(instance,result);
+  return result;
+}
+function setRigBonePose(bone,angles){
+  if(!bone)return;
+  if(!bone.userData.rigBaseQuaternion)bone.userData.rigBaseQuaternion=bone.quaternion.clone();
+  const [x,y,z]=angles;
+  bone.quaternion.copy(bone.userData.rigBaseQuaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'XYZ')));
+}
+function applyRigPose(instance,pose,side){
+  const rig=detectArmRig(instance),angles=rigPoseAngles[pose]||rigPoseAngles.relaxed;
+  const sides=side==='both'?['left','right']:[side];
+  let found=0;
+  sides.forEach(which=>{
+    const arm=rig[which];
+    if(!arm)return;
+    [['upper',angles.upper],['fore',angles.fore],['hand',angles.hand]].forEach(([key,value])=>{
+      if(arm[key]){setRigBonePose(arm[key],value);found++;}
+    });
+  });
+  return found;
+}
+function resetRigPose(instance,side='both'){
+  const rig=detectArmRig(instance),sides=side==='both'?['left','right']:[side];
+  sides.forEach(which=>{
+    const arm=rig[which];if(!arm)return;
+    Object.values(arm).forEach(bone=>{
+      if(bone?.userData.rigBaseQuaternion)bone.quaternion.copy(bone.userData.rigBaseQuaternion);
+    });
+  });
+}
+// Lightweight two-joint Cyclic Coordinate Descent (CCD) arm IK preview.
+let activeIKMarker=null;
+function getIKMarker(){
+  if(activeIKMarker)return activeIKMarker;
+  const geometry=new THREE.SphereGeometry(.075,12,8);
+  const material=new THREE.MeshBasicMaterial({color:0xffb347,depthTest:false});
+  activeIKMarker=new THREE.Mesh(geometry,material);
+  activeIKMarker.renderOrder=999;
+  scene.add(activeIKMarker);
+  return activeIKMarker;
+}
+function rotateBoneToward(bone,effector,target){
+  bone.updateWorldMatrix(true,true);
+  const joint=new THREE.Vector3();bone.getWorldPosition(joint);
+  const current=effector.clone().sub(joint),desired=target.clone().sub(joint);
+  if(current.lengthSq()<1e-8||desired.lengthSq()<1e-8)return false;
+  current.normalize();desired.normalize();
+  const delta=new THREE.Quaternion().setFromUnitVectors(current,desired);
+  const worldQ=bone.getWorldQuaternion(new THREE.Quaternion());
+  const nextWorld=delta.multiply(worldQ);
+  if(bone.parent){
+    const parentWorld=bone.parent.getWorldQuaternion(new THREE.Quaternion());
+    bone.quaternion.copy(parentWorld.invert().multiply(nextWorld));
+  }else bone.quaternion.copy(nextWorld);
+  bone.updateWorldMatrix(true,true);
+  return true;
+}
+function solveArmIK(instance,side,target){
+  const rig=detectArmRig(instance),arm=rig[side];
+  if(!arm?.upper||!arm?.fore||!arm?.hand)return {ok:false,reason:'Need upper-arm, forearm and hand bones for this arm.'};
+  if(!(arm.upper===arm.fore.parent||arm.upper===arm.fore.parent?.parent||arm.fore===arm.hand.parent||arm.fore===arm.hand.parent?.parent)){
+    // The bone names may still be usable, but CCD is safest with a connected chain.
+    let cursor=arm.hand.parent,connected=false;
+    while(cursor){if(cursor===arm.fore){connected=true;break;}cursor=cursor.parent;}
+    if(!connected)return {ok:false,reason:'Detected arm bones are not a connected upper-arm → forearm → hand chain.'};
+  }
+  const end=new THREE.Vector3();
+  for(let iteration=0;iteration<12;iteration++){
+    instance.updateWorldMatrix(true,true);
+    arm.hand.getWorldPosition(end);
+    if(end.distanceTo(target)<.035)break;
+    rotateBoneToward(arm.fore,end,target);
+    instance.updateWorldMatrix(true,true);
+    arm.hand.getWorldPosition(end);
+    rotateBoneToward(arm.upper,end,target);
+  }
+  instance.updateWorldMatrix(true,true);
+  arm.hand.getWorldPosition(end);
+  return {ok:true,error:end.distanceTo(target)};
+}
+document.querySelector('#solveArmIK')?.addEventListener('click',()=>{
+  const instance=importedCharacterInstances.find(x=>String(x.userData.instanceId)===rigActorSelect.value);
+  if(!instance){ikStatus.textContent='Choose an imported character first.';return;}
+  const side=rigSideSelect.value==='left'?'left':'right';
+  const localTarget=new THREE.Vector3(
+    Number(document.querySelector('#ikTargetX').value)||0,
+    Number(document.querySelector('#ikTargetY').value)||0,
+    Number(document.querySelector('#ikTargetZ').value)||0
+  );
+  const target=instance.localToWorld(localTarget.clone());
+  const result=solveArmIK(instance,side,target);
+  if(!result.ok){ikStatus.textContent=result.reason;return;}
+  getIKMarker().position.copy(target);
+  ikStatus.textContent=`IK solved for ${side} arm. Approximate hand-to-target distance: ${result.error.toFixed(3)} scene units.`;
+});
+document.querySelector('#clearArmIK')?.addEventListener('click',()=>{
+  if(activeIKMarker){scene.remove(activeIKMarker);activeIKMarker.geometry.dispose();activeIKMarker.material.dispose();activeIKMarker=null;}
+  const instance=importedCharacterInstances.find(x=>String(x.userData.instanceId)===rigActorSelect.value);
+  if(instance)resetRigPose(instance,rigSideSelect.value);
+  ikStatus.textContent='IK target cleared. Reset the arm pose if needed.';
+});
+function refreshRigActors(){
+  if(!rigActorSelect)return;
+  const previous=rigActorSelect.value;rigActorSelect.innerHTML='';
+  if(!importedCharacterInstances.length)rigActorSelect.add(new Option('Add imported characters first',''));
+  importedCharacterInstances.forEach(item=>rigActorSelect.add(new Option(interactionName(item),String(item.userData.instanceId))));
+  if([...rigActorSelect.options].some(o=>o.value===previous))rigActorSelect.value=previous;
+}
+rigActorSelect?.addEventListener('change',()=>{
+  const instance=importedCharacterInstances.find(x=>String(x.userData.instanceId)===rigActorSelect.value);
+  if(!instance){rigStatus.textContent='Choose an imported character.';return;}
+  const rig=detectArmRig(instance);
+  rigStatus.textContent=`Detected ${rig.left.filter(Boolean).length} left-side and ${rig.right.filter(Boolean).length} right-side arm/hand bone(s).`;
+});
+document.querySelector('#applyRigPose')?.addEventListener('click',()=>{
+  const instance=importedCharacterInstances.find(x=>String(x.userData.instanceId)===rigActorSelect.value);
+  if(!instance){rigStatus.textContent='Choose an imported character first.';return;}
+  const found=applyRigPose(instance,rigPoseSelect.value,rigSideSelect.value);
+  rigStatus.textContent=found?`Applied ${rigPoseSelect.options[rigPoseSelect.selectedIndex].text} pose to ${found} detected bone(s).`:'No compatible arm bones were detected. Check the imported model rig and bone naming.';
+});
+document.querySelector('#resetRigPose')?.addEventListener('click',()=>{
+  const instance=importedCharacterInstances.find(x=>String(x.userData.instanceId)===rigActorSelect.value);
+  if(!instance){rigStatus.textContent='Choose an imported character first.';return;}
+  resetRigPose(instance,rigSideSelect.value);rigStatus.textContent='Selected arm pose reset to the detected rig base pose.';
+});
+function applyTimeline(){
+  const duration=movieScenes?.[activeSceneIndex]?.duration||8;
+  timeLabel.textContent=timelineTime.toFixed(1);
+  durationLabel.textContent=duration.toFixed(1)+'s';
+  timeline.max=duration;
+  timeline.value=timelineTime;
+  const u=Math.max(0,Math.min(1,timelineTime/duration));
+  applySceneChoreography(u);
+  applySceneInteractions();
+  applySceneObjectActions();
+  applySceneCameraKeyframes(u);
+  character.position.x=-2.2+4.4*u;
+  if(cameraFollowEnabled)updateCameraFollowTarget();
+  character.rotation.y=Math.sin(u*Math.PI*2)*.35;
+  updateMultiTrackTimeline();
+}
+let importedRoot=null, importedMixer=null, importedActions=[], activeImportedAction=null;
+let importedInstanceSequence=0;
+const gltfLoader=new GLTFLoader();
+const modelInput=document.querySelector('#modelFile');
+const clipSelect=document.querySelector('#clipSelect');
+const modelStatus=document.querySelector('#modelStatus');
+modelInput.addEventListener('change',()=>{
+  const files=[...modelInput.files];
+  const main=files.find(f=>/\\.(glb|gltf)$/i.test(f.name));
+  if(!main){modelStatus.textContent='Select a .glb or .gltf model file.';return;}
+  const manager=new THREE.LoadingManager();
+  const fileMap=new Map(files.map(f=>[f.name,URL.createObjectURL(f)]));
+  manager.setURLModifier(url=>{
+    const clean=decodeURIComponent(url.split('/').pop().split('?')[0]);
+    return fileMap.get(clean)||url;
+  });
+  const loader=new GLTFLoader(manager);
+  modelStatus.textContent='Loading 3D character…';
+  const url=URL.createObjectURL(main);
+  loader.load(url,gltf=>{
+    if(importedRoot)character.remove(importedRoot);
+    importedRoot=gltf.scene;
+    importedRoot.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    const box=new THREE.Box3().setFromObject(importedRoot),size=box.getSize(new THREE.Vector3());
+    const scale=2.8/Math.max(size.y,.001);importedRoot.scale.setScalar(scale);
+    const scaledBox=new THREE.Box3().setFromObject(importedRoot);
+    importedRoot.position.y=-scaledBox.min.y;
+    character.add(importedRoot);
+    scanMorphTargets(importedRoot);
+    // Hide the built-in sample character while the imported model is active.
+    character.children.forEach(o=>{if(o!==importedRoot)o.visible=false;});
+    if(importedMixer)importedMixer.stopAllAction();
+    importedMixer=new THREE.AnimationMixer(importedRoot);
+    importedActions=gltf.animations.map((clip,i)=>({clip,action:importedMixer.clipAction(clip),name:clip.name||`Animation ${i+1}`}));
+    clipSelect.innerHTML='';
+    if(!importedActions.length){clipSelect.add(new Option('No animation clips found',''));modelStatus.textContent='Model loaded. No embedded animation clips were found.';}
+    else {importedActions.forEach((a,i)=>clipSelect.add(new Option(a.name,String(i))));clipSelect.value='0';playImported(0);modelStatus.textContent=`Model loaded · ${importedActions.length} animation clip(s) found.`;}
+    URL.revokeObjectURL(url);
+  },undefined,err=>{modelStatus.textContent='Could not load model. Check the GLB/GLTF and its texture files.';console.error(err);});
+});
+function playImported(index){
+  if(!importedMixer||!importedActions[index])return;
+  if(activeImportedAction)activeImportedAction.fadeOut(.2);
+  activeImportedAction=importedActions[index].action;activeImportedAction.reset().fadeIn(.2).play();
+}
+clipSelect.addEventListener('change',()=>{if(clipSelect.value!=='')playImported(Number(clipSelect.value));});
+
+
+// Imported character library: keep reusable GLTF scene templates separate from the
+// active preview model, so importing a library asset does not replace the current rig.
+const libraryModelFiles=document.querySelector('#libraryModelFiles');
+const libraryModelSelect=document.querySelector('#libraryModelSelect');
+const addLibraryModelButton=document.querySelector('#addLibraryModel');
+const removeLibraryModelButton=document.querySelector('#removeLibraryModel');
+const removeImportedInstanceButton=document.querySelector('#removeImportedInstance');
+const importedLibraryStatus=document.querySelector('#importedLibraryStatus');
+const importedCharacterAssets=[];
+const importedCharacterInstances=[];
+const cameraFollowSelect=document.querySelector('#cameraFollowSelect');
+cameraFollowSelect.addEventListener('change',()=>{
+  cameraFollowInstanceId=cameraFollowSelect.value?Number(cameraFollowSelect.value):null;
+  cameraFollowEnabled=!!cameraFollowInstanceId;
+  document.querySelector('#cameraFollowToggle').textContent=cameraFollowEnabled?'Disable camera follow':'Enable camera follow';
+  document.querySelector('#cameraFollowStatus').textContent=cameraFollowEnabled?`Following ${selectedCameraFollowInstance()?.userData.libraryAssetName||'character'}.`:'Camera follow is off.';
+  if(cameraFollowEnabled)updateCameraFollowTarget();
+});
+document.querySelector('#cameraFollowToggle').addEventListener('click',()=>{
+  if(!cameraFollowInstanceId){document.querySelector('#cameraFollowStatus').textContent='Select an imported character first.';return;}
+  cameraFollowEnabled=!cameraFollowEnabled;
+  document.querySelector('#cameraFollowToggle').textContent=cameraFollowEnabled?'Disable camera follow':'Enable camera follow';
+  document.querySelector('#cameraFollowStatus').textContent=cameraFollowEnabled?`Following ${selectedCameraFollowInstance()?.userData.libraryAssetName||'character'}.`:'Camera follow is off.';
+  if(cameraFollowEnabled)updateCameraFollowTarget();
+});
+document.querySelector('#cameraFollowCenter').addEventListener('click',()=>{
+  const instance=selectedCameraFollowInstance();
+  if(!instance){document.querySelector('#cameraFollowStatus').textContent='Select an imported character first.';return;}
+  const box=new THREE.Box3().setFromObject(instance);box.getCenter(cameraLookTarget);cameraUpdate();
+  document.querySelector('#cameraFollowStatus').textContent=`Centered camera on ${instance.userData.libraryAssetName}.`;
+});
+let importedAssetSequence=0;
+function refreshImportedAssetSelect(){
+  const selected=libraryModelSelect.value;
+  libraryModelSelect.innerHTML='';
+  if(!importedCharacterAssets.length){
+    libraryModelSelect.add(new Option('No imported library models',''));
+    addLibraryModelButton.disabled=true;removeLibraryModelButton.disabled=true;return;
+  }
+  importedCharacterAssets.forEach((asset,index)=>libraryModelSelect.add(new Option(asset.name,String(index))));
+  if(importedCharacterAssets.some((asset,index)=>String(index)===selected))libraryModelSelect.value=selected;
+  addLibraryModelButton.disabled=false;removeLibraryModelButton.disabled=false;
+}
+libraryModelFiles.addEventListener('change',()=>{
+  const files=[...(libraryModelFiles.files||[])];
+  const modelFiles=files.filter(file=>/\.(glb|gltf)$/i.test(file.name));
+  if(!modelFiles.length){
+    importedLibraryStatus.textContent='Choose at least one .glb or .gltf file. Include dependent textures and .bin files for GLTF models.';
+    return;
+  }
+  const fileMap=new Map(files.map(file=>[file.name,URL.createObjectURL(file)]));
+  const manager=new THREE.LoadingManager();
+  manager.setURLModifier(url=>{
+    const clean=decodeURIComponent(url.split('/').pop().split('?')[0]);
+    return fileMap.get(clean)||url;
+  });
+  const loader=new GLTFLoader(manager);
+  let pending=modelFiles.length,loaded=0,failed=0;
+  importedLibraryStatus.textContent=`Importing ${pending} character asset(s)…`;
+  modelFiles.forEach(file=>{
+    const url=URL.createObjectURL(file);
+    loader.load(url,gltf=>{
+      const template=gltf.scene;
+      template.traverse(object=>{
+        if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}
+      });
+      const bounds=new THREE.Box3().setFromObject(template);
+      const size=bounds.getSize(new THREE.Vector3());
+      const fitScale=2.8/Math.max(size.y,.001);
+      template.scale.setScalar(fitScale);
+      const fitted=new THREE.Box3().setFromObject(template);
+      template.position.y-=fitted.min.y;
+      importedCharacterAssets.push({
+        id:++importedAssetSequence,
+        name:file.name.replace(/\.(glb|gltf)$/i,''),
+        template,
+        animations:gltf.animations||[],
+        sourceFile:file.name
+      });
+      loaded++;pending--;
+      refreshImportedAssetSelect();
+      importedLibraryStatus.textContent=`Imported ${loaded} of ${modelFiles.length} model(s)${failed?` · ${failed} failed`:''}. Select an asset and add it to the scene.`;
+      URL.revokeObjectURL(url);
+    },undefined,error=>{
+      failed++;pending--;
+      importedLibraryStatus.textContent=`Import progress: ${loaded} loaded · ${failed} failed. Check model files and dependencies.`;
+      URL.revokeObjectURL(url);
+      console.error(error);
+    });
+  });
+  libraryModelFiles.value='';
+});
+addLibraryModelButton.addEventListener('click',()=>{
+  const asset=importedCharacterAssets[Number(libraryModelSelect.value)];
+  if(!asset)return;
+  const instance=cloneSkinned(asset.template);
+  const slot=importedCharacterInstances.length;
+  instance.position.x=(slot%4-1.5)*1.55;
+  instance.position.z=-1.8-Math.floor(slot/4)*1.5;
+  instance.userData.libraryAssetId=asset.id;
+  instance.userData.libraryAssetName=asset.name;
+  instance.userData.instanceId=++importedInstanceSequence;
+  instance.userData.animationMixer=asset.animations.length?new THREE.AnimationMixer(instance):null;
+  instance.userData.animationActions=asset.animations.map(clip=>({
+    name:clip.name||`Animation ${asset.animations.indexOf(clip)+1}`,
+    action:instance.userData.animationMixer?.clipAction(clip)||null
+  }));
+  instance.userData.activeAnimation=null;
+  scene.add(instance);
+  importedCharacterInstances.push(instance);
+  refreshAnimatedInstanceSelect();
+  refreshInteractionControls();
+  refreshRigActors();
+  animatedInstanceSelect.value=String(importedCharacterInstances.length-1);
+  refreshInstanceAnimationControls();
+  importedLibraryStatus.textContent=`Added "${asset.name}" to the scene. ${importedCharacterInstances.length} imported model instance(s) in scene.`;
+});
+removeImportedInstanceButton.addEventListener('click',()=>{
+  const instance=importedCharacterInstances.pop();
+  if(instance){
+    instance.userData.animationMixer?.stopAllAction();
+    scene.remove(instance);
+  }
+  refreshAnimatedInstanceSelect();
+  refreshInteractionControls();
+  refreshRigActors();
+  importedLibraryStatus.textContent=instance?'Removed the last imported character from the scene.':'No imported character copies to remove.';
+});
+removeLibraryModelButton.addEventListener('click',()=>{
+  const index=Number(libraryModelSelect.value);
+  const asset=importedCharacterAssets[index];
+  if(!asset)return;
+  const used=importedCharacterInstances.filter(instance=>instance.userData.libraryAssetId===asset.id);
+  if(used.length){
+    importedLibraryStatus.textContent=`Cannot remove "${asset.name}" while ${used.length} instance(s) are in the scene. Remove those scene instances first.`;
+    return;
+  }
+  importedCharacterAssets.splice(index,1);
+  refreshImportedAssetSelect();
+  importedLibraryStatus.textContent=`Removed "${asset.name}" from the imported asset library.`;
+});
+
+
+// Independent animation controls for every imported character instance.
+const animatedInstanceSelect=document.querySelector('#animatedInstanceSelect');
+const instanceClipSelect=document.querySelector('#instanceClipSelect');
+const playInstanceAnimation=document.querySelector('#playInstanceAnimation');
+const stopInstanceAnimation=document.querySelector('#stopInstanceAnimation');
+const resetInstanceAnimation=document.querySelector('#resetInstanceAnimation');
+const instanceAnimationStatus=document.querySelector('#instanceAnimationStatus');
+function refreshAnimatedInstanceSelect(){
+  refreshCameraFollowSelect();
+  if(typeof refreshVoiceSpeakerSelect==='function')refreshVoiceSpeakerSelect();
+  const previous=animatedInstanceSelect.value;
+  animatedInstanceSelect.innerHTML='';
+  if(!importedCharacterInstances.length){
+    animatedInstanceSelect.add(new Option('No imported character copies',''));
+    refreshInstanceAnimationControls();
+    return;
+  }
+  importedCharacterInstances.forEach((instance,index)=>{
+    animatedInstanceSelect.add(new Option(`${index+1}. ${instance.userData.libraryAssetName}`,String(index)));
+  });
+  animatedInstanceSelect.value=importedCharacterInstances.some((_,i)=>String(i)===previous)?previous:String(importedCharacterInstances.length-1);
+  refreshInstanceAnimationControls();
+  refreshInstanceTransformControls();
+  refreshChoreoInstanceSelect();
+}
+function selectedAnimatedInstance(){
+  const index=Number(animatedInstanceSelect.value);
+  return Number.isInteger(index)?importedCharacterInstances[index]||null:null;
+}
+function refreshInstanceAnimationControls(){
+  if(!animatedInstanceSelect||!instanceClipSelect)return;
+  const instance=selectedAnimatedInstance();
+  instanceClipSelect.innerHTML='';
+  if(!instance){
+    instanceClipSelect.add(new Option('No animation clips',''));
+    playInstanceAnimation.disabled=true;stopInstanceAnimation.disabled=true;resetInstanceAnimation.disabled=true;
+    instanceAnimationStatus.textContent='Add an imported animated character, then select its animation clip.';
+    return;
+  }
+  const actions=instance.userData.animationActions||[];
+  if(!actions.length){
+    instanceClipSelect.add(new Option('No embedded animation clips',''));
+    playInstanceAnimation.disabled=true;stopInstanceAnimation.disabled=true;resetInstanceAnimation.disabled=true;
+    instanceAnimationStatus.textContent=`${instance.userData.libraryAssetName} has no embedded animation clips.`;
+    return;
+  }
+  actions.forEach((item,index)=>instanceClipSelect.add(new Option(item.name,String(index))));
+  const active=instance.userData.activeAnimation;
+  if(active)instanceClipSelect.value=String(actions.findIndex(item=>item.action===active));
+  playInstanceAnimation.disabled=false;stopInstanceAnimation.disabled=!active;resetInstanceAnimation.disabled=!active;
+  instanceAnimationStatus.textContent=`${instance.userData.libraryAssetName} · ${actions.length} animation clip(s). Controls affect only this character.`;
+}
+// Per-instance transform controls: edits apply only to the selected imported copy.
+const instancePosX=document.querySelector('#instancePosX'),instancePosY=document.querySelector('#instancePosY'),instancePosZ=document.querySelector('#instancePosZ');
+const instanceRotationY=document.querySelector('#instanceRotationY'),instanceScale=document.querySelector('#instanceScale');
+const instanceRotationLabel=document.querySelector('#instanceRotationLabel'),instanceScaleLabel=document.querySelector('#instanceScaleLabel');
+const instanceTransformStatus=document.querySelector('#instanceTransformStatus');
+function refreshInstanceTransformControls(){
+  const instance=selectedAnimatedInstance();
+  [instancePosX,instancePosY,instancePosZ,instanceRotationY,instanceScale].forEach(el=>el.disabled=!instance);
+  if(!instance){
+    instancePosX.value=instancePosY.value=instancePosZ.value='0';instanceRotationY.value='0';instanceScale.value='1';
+    instanceRotationLabel.textContent='0°';instanceScaleLabel.textContent='100%';
+    instanceTransformStatus.textContent='Choose an imported character to edit its transform.';return;
+  }
+  instancePosX.value=instance.position.x.toFixed(2);instancePosY.value=instance.position.y.toFixed(2);instancePosZ.value=instance.position.z.toFixed(2);
+  const degrees=Math.round(THREE.MathUtils.radToDeg(instance.rotation.y));
+  instanceRotationY.value=String(degrees);instanceScale.value=String(instance.scale.x);
+  instanceRotationLabel.textContent=`${degrees}°`;instanceScaleLabel.textContent=`${Math.round(instance.scale.x*100)}%`;
+  instanceTransformStatus.textContent=`Editing ${instance.userData.libraryAssetName}. Changes affect this copy only.`;
+}
+function applyInstancePosition(){
+  const instance=selectedAnimatedInstance();if(!instance)return;
+  instance.position.set(Number(instancePosX.value)||0,Number(instancePosY.value)||0,Number(instancePosZ.value)||0);
+  instanceTransformStatus.textContent=`Position updated for ${instance.userData.libraryAssetName}.`;
+}
+[instancePosX,instancePosY,instancePosZ].forEach(el=>el.addEventListener('change',applyInstancePosition));
+instanceRotationY.addEventListener('input',()=>{const instance=selectedAnimatedInstance();if(!instance)return;instance.rotation.y=THREE.MathUtils.degToRad(Number(instanceRotationY.value));instanceRotationLabel.textContent=`${instanceRotationY.value}°`;});
+instanceScale.addEventListener('input',()=>{const instance=selectedAnimatedInstance();if(!instance)return;const scale=Number(instanceScale.value);instance.scale.setScalar(scale);instanceScaleLabel.textContent=`${Math.round(scale*100)}%`;});
+function placeSelectedInstance(x){const instance=selectedAnimatedInstance();if(!instance)return;instance.position.x=x;refreshInstanceTransformControls();}
+document.querySelector('#placeInstanceLeft').addEventListener('click',()=>placeSelectedInstance(-2.5));
+document.querySelector('#placeInstanceCenter').addEventListener('click',()=>placeSelectedInstance(0));
+document.querySelector('#placeInstanceRight').addEventListener('click',()=>placeSelectedInstance(2.5));
+document.querySelector('#resetInstanceTransform').addEventListener('click',()=>{
+  const instance=selectedAnimatedInstance();if(!instance)return;
+  instance.position.set(0,0,-1.8);instance.rotation.set(0,0,0);instance.scale.setScalar(1);
+  refreshInstanceTransformControls();instanceTransformStatus.textContent=`Reset transform for ${instance.userData.libraryAssetName}.`;
+});
+animatedInstanceSelect.addEventListener('change',()=>{refreshInstanceAnimationControls();refreshInstanceTransformControls();});
+instanceClipSelect.addEventListener('change',()=>{
+  const instance=selectedAnimatedInstance();
+  const item=instance?.userData.animationActions?.[Number(instanceClipSelect.value)];
+  if(instance&&item){
+    instance.userData.animationActions.forEach(entry=>entry.action?.stop());
+    instance.userData.activeAnimation=null;
+    instanceAnimationStatus.textContent=`Selected "${item.name}". Press Play to start this character's animation.`;
+  }
+});
+playInstanceAnimation.addEventListener('click',()=>{
+  const instance=selectedAnimatedInstance();
+  const item=instance?.userData.animationActions?.[Number(instanceClipSelect.value)];
+  if(!instance||!item)return;
+  instance.userData.animationActions.forEach(entry=>{if(entry!==item)entry.action?.stop();});
+  item.action.reset().fadeIn(.18).play();
+  instance.userData.activeAnimation=item.action;
+  stopInstanceAnimation.disabled=false;resetInstanceAnimation.disabled=false;
+  instanceAnimationStatus.textContent=`Playing "${item.name}" on ${instance.userData.libraryAssetName}. Other characters are unaffected.`;
+});
+stopInstanceAnimation.addEventListener('click',()=>{
+  const instance=selectedAnimatedInstance();
+  if(!instance)return;
+  instance.userData.activeAnimation?.stop();
+  instance.userData.activeAnimation=null;
+  stopInstanceAnimation.disabled=true;resetInstanceAnimation.disabled=true;
+  instanceAnimationStatus.textContent=`Stopped animation on ${instance.userData.libraryAssetName}.`;
+});
+resetInstanceAnimation.addEventListener('click',()=>{
+  const instance=selectedAnimatedInstance();
+  if(!instance)return;
+  instance.userData.animationActions?.forEach(item=>{item.action?.stop();if(item.action)item.action.time=0;});
+  instance.userData.activeAnimation=null;
+  stopInstanceAnimation.disabled=true;resetInstanceAnimation.disabled=true;
+  instanceAnimationStatus.textContent=`Reset animation on ${instance.userData.libraryAssetName}.`;
+});
+
+function setMode(m){mode=m}
+refreshInstanceTransformControls();
+document.querySelector('#wave').onclick=()=>setMode('wave');document.querySelector('#dance').onclick=()=>setMode('dance');document.querySelector('#idle').onclick=()=>setMode('idle');
+document.querySelector('#moveX').oninput=e=>character.position.x=+e.target.value;
+document.querySelector('#turn').oninput=e=>character.rotation.y=+e.target.value*Math.PI/180;
+document.querySelector('#day').onclick=()=>{scene.background.set('#9bc9e9');scene.fog.color.set('#9bc9e9');sun.color.set('#fff0d2');sun.intensity=3;hemi.intensity=2};
+document.querySelector('#sunset').onclick=()=>{scene.background.set('#d88773');scene.fog.color.set('#d88773');sun.color.set('#ff9a58');sun.intensity=2;hemi.intensity=1.25};
+document.querySelector('#reset').onclick=()=>{yaw=.45;pitch=.28;dist=9;cameraUpdate()};
+const sceneStatus=document.querySelector('#sceneStatus');
+document.querySelector('#addCharacter').onclick=()=>{
+  const c=sampleCharacter.clone(true);c.position.set((extraCharacters.length%3-1)*1.7,0,-1.2-Math.floor(extraCharacters.length/3)*1.2);
+  c.scale.setScalar(.82);scene.add(c);extraCharacters.push(c);
+  sceneStatus.textContent=`${1+extraCharacters.length} characters in scene.`;
+};
+document.querySelector('#removeCharacter').onclick=()=>{
+  const c=extraCharacters.pop();if(c)scene.remove(c);
+  sceneStatus.textContent=`${1+extraCharacters.length} characters in scene.`;
+};
+
+// Reusable starter asset library. Character clones share the existing rig and animation style.
+const libraryStatus=document.querySelector('#libraryStatus');
+const libraryProps=[];
+let libraryCharacterCount=0;
+function addLibraryCharacter(role){
+  const c=sampleCharacter.clone(true);
+  libraryCharacterCount++;
+  const slot=extraCharacters.length;
+  c.position.set((slot%3-1)*1.7,0,-1.2-Math.floor(slot/3)*1.2);
+  c.scale.setScalar(role==='hero'?.86:.78);
+  c.userData.libraryRole=role;
+  scene.add(c);extraCharacters.push(c);
+  sceneStatus.textContent=`${1+extraCharacters.length} characters in scene.`;
+  libraryStatus.textContent=`Added ${role==='hero'?'hero':'friend'} character. Drag the camera to inspect the scene.`;
+}
+document.querySelector('#libraryAddHero').addEventListener('click',()=>addLibraryCharacter('hero'));
+document.querySelector('#libraryAddFriend').addEventListener('click',()=>addLibraryCharacter('friend'));
+function applyLibraryCostume(color,label){
+  shirt.color.set(color);
+  libraryStatus.textContent=`${label} costume applied to the shared starter-character clothing material.`;
+}
+document.querySelector('#costumeBlue').addEventListener('click',()=>applyLibraryCostume('#397bd0','Blue'));
+document.querySelector('#costumeRed').addEventListener('click',()=>applyLibraryCostume('#c94b54','Red'));
+document.querySelector('#costumeGreen').addEventListener('click',()=>applyLibraryCostume('#39865b','Green'));
+document.querySelector('#costumeGold').addEventListener('click',()=>applyLibraryCostume('#c99a32','Gold'));
+function addLibraryProp(kind){
+  const group=new THREE.Group();
+  const wood=mat('#8b5a35'),leaf=mat('#3d885d'),accent=mat('#e3b84e');
+  if(kind==='tree'){
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,.9,10),wood);trunk.position.y=.45;group.add(trunk);
+    const crown=new THREE.Mesh(new THREE.SphereGeometry(.68,14,12),leaf);crown.position.y=1.25;group.add(crown);
+  }else if(kind==='bench'){
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(1.5,.14,.48),wood);seat.position.y=.65;group.add(seat);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(1.5,.55,.12),wood);back.position.set(0,1,.2);group.add(back);
+    for(const x of [-.58,.58]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.62,.12),wood);leg.position.set(x,.31,0);group.add(leg);}
+  }else if(kind==='ball'){
+    const ball=new THREE.Mesh(new THREE.SphereGeometry(.38,20,16),accent);ball.position.y=.38;group.add(ball);
+  }else{
+    const crate=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.8),wood);crate.position.y=.4;group.add(crate);
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(.84,.12,.84),accent);stripe.position.y=.42;group.add(stripe);
+  }
+  group.position.set((libraryProps.length%4-1.5)*1.25,0,-2.5-Math.floor(libraryProps.length/4)*1.2);
+  group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  group.userData.propId=Date.now()+Math.floor(Math.random()*100000);
+  group.userData.propKind=kind;
+  group.userData.initialPosition=group.position.clone();
+  group.userData.initialRotationY=group.rotation.y;
+  scene.add(group);libraryProps.push(group);
+  refreshObjectInteractionControls();
+  libraryStatus.textContent=`Added ${kind} prop. ${libraryProps.length} library prop(s) in this scene.`;
+}
+document.querySelector('#propTree').addEventListener('click',()=>addLibraryProp('tree'));
+document.querySelector('#propBench').addEventListener('click',()=>addLibraryProp('bench'));
+document.querySelector('#propBall').addEventListener('click',()=>addLibraryProp('ball'));
+document.querySelector('#propBox').addEventListener('click',()=>addLibraryProp('box'));
+document.querySelector('#propUndo').addEventListener('click',()=>{
+  const prop=libraryProps.pop();
+  if(prop)scene.remove(prop);
+  refreshObjectInteractionControls();
+  libraryStatus.textContent=prop?'Removed the last added prop.':'There are no added props to remove.';
+});
+
+document.querySelector('#environment').onchange=e=>{
+  const v=e.target.value;
+  const colors={garden:['#9bc9e9','#9bc9e9','#6d9b63'],studio:['#526c9b','#526c9b','#596b86'],night:['#101a39','#101a39','#263c42'],sunset:['#d88773','#d88773','#8a684e']};
+  const a=colors[v];scene.background.set(a[0]);scene.fog.color.set(a[1]);ground.material.color.set(a[2]);
+  sun.intensity=v==='night'?0.65:2.5;hemi.intensity=v==='night'?.55:1.8;
+  applyLightingMood(document.querySelector('#lightingMood').value);
+  updateAtmosphere();
+};
+const lightingMood=document.querySelector('#lightingMood');
+const fogDensity=document.querySelector('#fogDensity');
+const weatherMode=document.querySelector('#weatherMode');
+const shadowToggle=document.querySelector('#shadowToggle');
+const environmentStatus=document.querySelector('#environmentStatus');
+let weatherParticles=null,weatherPositions=null,weatherVelocities=[];
+function applyLightingMood(mood){
+  const presets={
+    cinematic:{sun:2.7,hemi:1.35,fill:.55,rim:.7,color:0xffe2bd},
+    soft:{sun:1.65,hemi:2.15,fill:.8,rim:.25,color:0xffffff},
+    dramatic:{sun:3.4,hemi:.7,fill:.18,rim:1.15,color:0xffc28a},
+    warm:{sun:2.8,hemi:1.25,fill:.35,rim:.9,color:0xffb56b}
+  };
+  const p=presets[mood]||presets.cinematic;
+  sun.intensity=p.sun;sun.color.setHex(p.color);
+  hemi.intensity=p.hemi;fillLight.intensity=p.fill;rimLight.intensity=p.rim;
+  environmentStatus.textContent=`${mood[0].toUpperCase()+mood.slice(1)} lighting applied.`;
+}
+function updateAtmosphere(){
+  const density=Number(fogDensity.value)||0;
+  scene.fog.density=density;
+  scene.fog.near=density?Math.max(4,1/density*.25):15;
+  scene.fog.far=density?Math.max(scene.fog.near+5,1/density*1.2):32;
+  renderer.shadowMap.enabled=shadowToggle.checked;
+  sun.castShadow=shadowToggle.checked;
+}
+function clearWeather(){
+  if(weatherParticles){scene.remove(weatherParticles);weatherParticles.geometry.dispose();weatherParticles.material.dispose();weatherParticles=null;weatherPositions=null;weatherVelocities=[];}
+}
+function setWeather(type){
+  clearWeather();
+  if(type==='none'){environmentStatus.textContent='Weather effects disabled.';return;}
+  const count=type==='rain'?650:420;
+  const positions=new Float32Array(count*3);weatherVelocities=[];
+  for(let i=0;i<count;i++){
+    positions[i*3]=(Math.random()-.5)*24;
+    positions[i*3+1]=Math.random()*12+.5;
+    positions[i*3+2]=(Math.random()-.5)*24;
+    weatherVelocities.push(type==='rain'?-(7+Math.random()*5):-(.6+Math.random()*1.2));
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  let material;
+  if(type==='rain')material=new THREE.PointsMaterial({color:0xc9e5ff,size:.035,transparent:true,opacity:.75,depthWrite:false});
+  else if(type==='snow')material=new THREE.PointsMaterial({color:0xffffff,size:.085,transparent:true,opacity:.9,depthWrite:false});
+  else material=new THREE.PointsMaterial({color:0xffdfaa,size:.045,transparent:true,opacity:.45,depthWrite:false});
+  weatherParticles=new THREE.Points(geometry,material);weatherParticles.frustumCulled=false;
+  weatherPositions=positions;scene.add(weatherParticles);
+  environmentStatus.textContent=`${type[0].toUpperCase()+type.slice(1)} effect enabled (${count} particles).`;
+}
+function updateWeather(dt){
+  if(!weatherParticles||!weatherPositions)return;
+  const type=weatherMode.value;
+  for(let i=0;i<weatherVelocities.length;i++){
+    const j=i*3;
+    weatherPositions[j+1]+=weatherVelocities[i]*dt;
+    if(type==='snow'||type==='dust')weatherPositions[j]+=(Math.sin(performance.now()*.0007+i)*.18)*dt;
+    if(weatherPositions[j+1]<0){
+      weatherPositions[j+1]=10+Math.random()*3;
+      weatherPositions[j]=(Math.random()-.5)*24;
+      weatherPositions[j+2]=(Math.random()-.5)*24;
+    }
+  }
+  weatherParticles.geometry.attributes.position.needsUpdate=true;
+}
+lightingMood.addEventListener('change',()=>applyLightingMood(lightingMood.value));
+fogDensity.addEventListener('input',updateAtmosphere);
+shadowToggle.addEventListener('change',updateAtmosphere);
+weatherMode.addEventListener('change',()=>setWeather(weatherMode.value));
+applyLightingMood(lightingMood.value);updateAtmosphere();
+function applyCameraShot(value){
+  const shots={wide:[.45,.28,10],medium:[.35,.2,6.8],close:[.2,.12,4.3],low:[.35,-.08,7.2]};
+  [yaw,pitch,dist]=shots[value]||shots.wide;
+  if(!cameraFollowEnabled)cameraLookTarget.set(0,1.2,0);
+  cameraUpdate();
+}
+document.querySelector('#cameraShot').onchange=e=>applyCameraShot(e.target.value);
+function cameraUpdate(){
+  camera.position.set(cameraLookTarget.x+Math.sin(yaw)*Math.cos(pitch)*dist,cameraLookTarget.y+Math.sin(pitch)*dist,cameraLookTarget.z+Math.cos(yaw)*Math.cos(pitch)*dist);
+  camera.lookAt(cameraLookTarget);
+}
+function selectedCameraFollowInstance(){
+  return importedCharacterInstances.find(instance=>instance.userData.instanceId===cameraFollowInstanceId)||null;
+}
+function refreshCameraFollowSelect(){
+  const select=document.querySelector('#cameraFollowSelect');
+  if(!select)return;
+  const previous=select.value;
+  select.innerHTML='';
+  select.add(new Option('Camera follow off',''));
+  importedCharacterInstances.forEach(instance=>select.add(new Option(`${instance.userData.libraryAssetName} · copy ${instance.userData.instanceId}`,String(instance.userData.instanceId))));
+  select.value=importedCharacterInstances.some(instance=>String(instance.userData.instanceId)===previous)?previous:(cameraFollowInstanceId?String(cameraFollowInstanceId):'');
+  cameraFollowInstanceId=select.value?Number(select.value):null;
+  if(!cameraFollowInstanceId)cameraFollowEnabled=false;
+  document.querySelector('#cameraFollowToggle').textContent=cameraFollowEnabled?'Disable camera follow':'Enable camera follow';
+  document.querySelector('#cameraFollowStatus').textContent=cameraFollowEnabled?`Following ${selectedCameraFollowInstance()?.userData.libraryAssetName||'character'}.`:'Camera follow is off.';
+}
+function updateCameraFollowTarget(){
+  if(!cameraFollowEnabled)return;
+  const instance=selectedCameraFollowInstance();
+  if(!instance){cameraFollowEnabled=false;refreshCameraFollowSelect();return;}
+  const box=new THREE.Box3().setFromObject(instance);
+  const center=box.getCenter(new THREE.Vector3());
+  const desired=new THREE.Vector3(center.x,center.y,center.z);
+  cameraLookTarget.lerp(desired,.12);
+  cameraUpdate();
+}
+canvas.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-px)*.008;pitch=Math.max(-.1,Math.min(1.1,pitch+(e.clientY-py)*.006));px=e.clientX;py=e.clientY});
+canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('wheel',e=>{dist=Math.max(4,Math.min(16,dist+e.deltaY*.01));},{passive:true});
+let last=0;function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.04);last=now;t+=dt;const l=character.userData.left,r=character.userData.right;
+if(l&&r){l.rotation.z=-.18;r.rotation.z=.18;
+  if(mode==='wave')r.rotation.z=-2.5+Math.sin(t*5)*.18;
+  if(mode==='dance'){l.rotation.z=-1+Math.sin(t*7)*.4;r.rotation.z=1+Math.sin(t*7+1)*.4;}
+  if(mode==='walk'||mode==='run'){const speed=mode==='run'?13:7;const swing=Math.sin(t*speed)*(mode==='run'?.85:.48);l.rotation.z=-.18+swing;r.rotation.z=.18-swing;}
+}
+if(mode==='dance'){character.position.y=Math.abs(Math.sin(t*5))*.18;if(!timelinePlaying)character.rotation.y+=dt*1.4;}
+else if(mode==='walk'||mode==='run'){character.position.y=Math.abs(Math.sin(t*(mode==='run'?13:7)))*(mode==='run'?.16:.08);}
+else character.position.y=0;
+syncSceneVoice();
+updateWeather(dt);
+if(timelinePlaying){
+  timelineTime+=dt;
+  const duration=movieScenes[activeSceneIndex].duration;
+  if(timelineTime>=duration){
+    if(activeSceneIndex<movieScenes.length-1){
+      sceneVoiceAudio.pause();activeSceneIndex++;timelineTime=0;renderSceneTabs();updateMovieSubtitle();startMovieAudio();
+      if(movieScenes[activeSceneIndex].transition==='fade'){sceneFade.style.opacity='1';setTimeout(()=>{sceneFade.style.opacity='0';},240);}
+      timelineStatus.textContent=`Playing ${movieScenes[activeSceneIndex].name} of ${movieScenes.length}…`;
+    }else{
+      timelineTime=duration;timelinePlaying=false;sceneVoiceAudio.pause();pauseMovieAudio();updateMovieSubtitle();
+      document.querySelector('#timelinePlay').textContent='▶ Replay movie';
+      timelineStatus.textContent='Movie preview finished. Press Replay movie to watch again.';
+    }
+  }
+  applyTimeline();
+}
+if(importedMixer)importedMixer.update(dt);
+for(const instance of importedCharacterInstances){instance.userData.animationMixer?.update(dt);}
+if(cameraFollowEnabled)updateCameraFollowTarget();
+if(mode==='idle'&&!importedRoot){head.rotation.y=Math.sin(t*.7)*.08}
+else head.rotation.y=0;
+cameraUpdate();renderer.render(scene,camera)}
+function resize(){let w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();requestAnimationFrame(loop);
+
+
+// Movie audio: local-file playback is synchronized with movie play/pause/replay.
+const movieAudio=document.querySelector('#movieAudio');
+const audioFile=document.querySelector('#audioFile');
+const audioVolume=document.querySelector('#audioVolume');
+const audioStatus=document.querySelector('#audioStatus');
+const audioMute=document.querySelector('#audioMute');
+let audioObjectUrl=null;
+movieAudio.volume=Number(audioVolume.value);
+movieAudio.addEventListener('loadedmetadata',()=>{audioStatus.textContent=`Audio ready · ${movieAudio.duration.toFixed(1)} seconds.`;});
+audioFile.addEventListener('change',()=>{
+  const file=audioFile.files&&audioFile.files[0];
+  if(!file)return;
+  if(audioObjectUrl)URL.revokeObjectURL(audioObjectUrl);
+  audioObjectUrl=URL.createObjectURL(file);
+  movieAudio.src=audioObjectUrl;
+  movieAudio.load();
+  audioStatus.textContent=`Loaded: ${file.name}. Audio will start with movie playback.`;
+});
+audioVolume.addEventListener('input',()=>{movieAudio.volume=Number(audioVolume.value);});
+audioMute.addEventListener('click',()=>{
+  movieAudio.muted=!movieAudio.muted;
+  audioMute.textContent=movieAudio.muted?'Unmute audio':'Mute audio';
+});
+document.querySelector('#audioRemove').addEventListener('click',()=>{
+  movieAudio.pause();movieAudio.removeAttribute('src');movieAudio.load();
+  if(audioObjectUrl)URL.revokeObjectURL(audioObjectUrl);
+  audioObjectUrl=null;audioFile.value='';
+  audioStatus.textContent='Audio removed.';
+});
+function startMovieAudio(){
+  if(!movieAudio.src)return;
+  // Keep the audio track aligned with the current movie timeline position.
+  const elapsed=movieScenes.slice(0,activeSceneIndex).reduce((sum,s)=>sum+s.duration,0)+timelineTime;
+  if(Number.isFinite(movieAudio.duration)&&Math.abs(movieAudio.currentTime-elapsed)>.45){
+    movieAudio.currentTime=Math.min(elapsed,Math.max(0,movieAudio.duration-.05));
+  }
+  movieAudio.play().catch(()=>{audioStatus.textContent='Tap Play movie again to allow audio playback on this device.';});
+}
+function pauseMovieAudio(){movieAudio.pause();}
+function restartMovieAudio(){if(movieAudio.src){movieAudio.currentTime=0;}}
+
+
+// Per-scene recorded dialogue. Audio is stored in memory for this browser session.
+const sceneVoiceAudio=document.querySelector('#sceneVoiceAudio');
+const voiceRecordButton=document.querySelector('#voiceRecord');
+const voiceStopButton=document.querySelector('#voiceStop');
+const voicePlayButton=document.querySelector('#voicePlay');
+const voiceStatus=document.querySelector('#voiceStatus');
+let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceObjectUrls=[];
+const voiceSpeakerSelect=document.querySelector('#voiceSpeakerSelect');
+let voiceAudioContext=null,voiceAnalyser=null,voiceAudioSource=null,voiceAudioSamples=null;
+function refreshVoiceSpeakerSelect(){
+  if(!voiceSpeakerSelect)return;
+  const previous=voiceSpeakerSelect.value;
+  voiceSpeakerSelect.innerHTML='';
+  voiceSpeakerSelect.add(new Option('Select an imported character',''));
+  importedCharacterInstances.forEach(instance=>voiceSpeakerSelect.add(new Option(`${instance.userData.libraryAssetName} · copy ${instance.userData.instanceId}`,String(instance.userData.instanceId))));
+  voiceSpeakerSelect.value=importedCharacterInstances.some(instance=>String(instance.userData.instanceId)===previous)?previous:'';
+}
+function selectedVoiceSpeaker(){
+  const id=Number(voiceSpeakerSelect?.value);
+  return importedCharacterInstances.find(instance=>instance.userData.instanceId===id)||null;
+}
+function prepareVoiceAnalyser(){
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return false;
+  if(!voiceAudioContext){
+    voiceAudioContext=new AudioContextClass();
+    voiceAnalyser=voiceAudioContext.createAnalyser();
+    voiceAnalyser.fftSize=512;
+    voiceAudioSamples=new Uint8Array(voiceAnalyser.fftSize);
+    voiceAudioSource=voiceAudioContext.createMediaElementSource(sceneVoiceAudio);
+    voiceAudioSource.connect(voiceAnalyser);
+    voiceAnalyser.connect(voiceAudioContext.destination);
+  }
+  if(voiceAudioContext.state==='suspended')voiceAudioContext.resume().catch(()=>{});
+  return true;
+}
+function currentSceneVoice(){return movieScenes[activeSceneIndex]?.voiceUrl||'';}
+function loadSceneVoice(){
+  const url=currentSceneVoice();
+  sceneVoiceAudio.pause();
+  sceneVoiceAudio.src=url;
+  sceneVoiceAudio.load();
+  voicePlayButton.disabled=!url;
+  voiceStatus.textContent=url?'Voice recording is ready for this scene.':'No voice recorded for this scene yet.';
+}
+voiceRecordButton.addEventListener('click',async()=>{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){
+    voiceStatus.textContent='Voice recording is not supported in this browser. Try a recent Chrome browser.';
+    return;
+  }
+  try{
+    voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(type=>MediaRecorder.isTypeSupported(type));
+    voiceRecorder=new MediaRecorder(voiceStream,mime?{mimeType:mime}:undefined);
+    voiceChunks=[];
+    voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data);};
+    voiceRecorder.onstop=()=>{
+      const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/webm'});
+      const url=URL.createObjectURL(blob);
+      const scene=movieScenes[activeSceneIndex];
+      if(scene.voiceUrl){URL.revokeObjectURL(scene.voiceUrl);voiceObjectUrls=voiceObjectUrls.filter(u=>u!==scene.voiceUrl);}
+      scene.voiceUrl=url;voiceObjectUrls.push(url);
+      voiceStream?.getTracks().forEach(track=>track.stop());voiceStream=null;
+      loadSceneVoice();
+      voiceStatus.textContent='Voice saved to this scene for the current browser session.';
+    };
+    voiceRecorder.start();
+    voiceRecordButton.disabled=true;voiceStopButton.disabled=false;
+    voiceStatus.textContent='Recording… speak your dialogue now.';
+  }catch(err){voiceStatus.textContent='Microphone access was not granted or is unavailable.';}
+});
+voiceStopButton.addEventListener('click',()=>{
+  if(voiceRecorder&&voiceRecorder.state!=='inactive')voiceRecorder.stop();
+  voiceRecordButton.disabled=false;voiceStopButton.disabled=true;
+});
+voicePlayButton.addEventListener('click',()=>{
+  if(!currentSceneVoice())return;
+  prepareVoiceAnalyser();voicePlayButton.dataset.previewing='true';sceneVoiceAudio.currentTime=0;sceneVoiceAudio.play().catch(()=>{voiceStatus.textContent='Tap Preview voice again to allow playback.';});
+});
+voiceSpeakerSelect.addEventListener('change',()=>{setMouthOpen(0);voiceStatus.textContent=selectedVoiceSpeaker()?'Speaker selected. Preview the voice or play the movie to animate this character.':'Select an imported character to receive lip movement.';});
+sceneVoiceAudio.addEventListener('ended',()=>{voicePlayButton.dataset.previewing='false';setMouthOpen(0);});
+sceneVoiceAudio.addEventListener('pause',()=>{if(sceneVoiceAudio.ended)voicePlayButton.dataset.previewing='false';});
+function setMouthOpen(value){
+  const speaker=selectedVoiceSpeaker();
+  if(!speaker)return false;
+  let found=false;
+  speaker.traverse(mesh=>{
+    if(!mesh.isMesh||!mesh.morphTargetDictionary||!mesh.morphTargetInfluences)return;
+    Object.entries(mesh.morphTargetDictionary).forEach(([name,index])=>{
+      const n=name.toLowerCase().replace(/[^a-z0-9_]/g,'');
+      if(n.includes('mouthopen')||n.includes('jawopen')||n==='viseme_aa'||n.includes('viseme_aa')){
+        mesh.morphTargetInfluences[index]=value;found=true;
+      }
+    });
+  });
+  return found;
+}
+function setSpeakerExpression(kind){
+  const speaker=selectedVoiceSpeaker();
+  if(!speaker)return 0;
+  const terms={
+    happy:['smile','happy','joy'],
+    sad:['sad','frown','mouthsad'],
+    angry:['angry','mad','browdown','frown'],
+    surprised:['surprise','astonish','browup','mouthopen']
+  };
+  let matched=0;
+  speaker.traverse(mesh=>{
+    if(!mesh.isMesh||!mesh.morphTargetDictionary||!mesh.morphTargetInfluences)return;
+    Object.entries(mesh.morphTargetDictionary).forEach(([name,index])=>{
+      const n=name.toLowerCase().replace(/[^a-z0-9]/g,'');
+      const expressionNames=['smile','happy','joy','sad','frown','mouthsad','angry','mad','browdown','surprise','astonish','browup'];
+      if(expressionNames.some(term=>n.includes(term)))mesh.morphTargetInfluences[index]=0;
+      if(kind!=='neutral'&&(terms[kind]||[]).some(term=>n.includes(term))){
+        mesh.morphTargetInfluences[index]=kind==='surprised'?.7:.8;
+        matched++;
+      }
+    });
+  });
+  return matched;
+}
+function syncSceneVoice(){
+  const url=currentSceneVoice();
+  if(!url){setMouthOpen(0);return;}
+  if(sceneVoiceAudio.src!==url){sceneVoiceAudio.src=url;sceneVoiceAudio.load();}
+  if(timelinePlaying&&sceneVoiceAudio.paused){
+    prepareVoiceAnalyser();
+    sceneVoiceAudio.currentTime=0;
+    sceneVoiceAudio.play().catch(()=>{});
+  }
+  if(!timelinePlaying&&!sceneVoiceAudio.paused&&voicePlayButton.dataset.previewing!=='true')sceneVoiceAudio.pause();
+  if(!sceneVoiceAudio.paused&&!sceneVoiceAudio.ended){
+    let level=0;
+    if(voiceAnalyser&&voiceAudioSamples){
+      voiceAnalyser.getByteTimeDomainData(voiceAudioSamples);
+      let sum=0;
+      for(let i=0;i<voiceAudioSamples.length;i++){const sample=(voiceAudioSamples[i]-128)/128;sum+=sample*sample;}
+      level=Math.sqrt(sum/voiceAudioSamples.length);
+    }
+    const openness=Math.max(0,Math.min(.95,(level-.012)*13));
+    setMouthOpen(openness);
+    setSpeakerExpression(movieScenes[activeSceneIndex]?.emotion||'neutral');
+  }else{
+    setMouthOpen(0);
+    setSpeakerExpression('neutral');
+  }
+}
+
+// Multi-scene timeline editor. Kept separate from the existing 3D controls.
+const movieScenes=[{id:1,name:'Scene 1',duration:8,action:'idle',camera:'wide',transition:'cut',dialogue:''}];
+let activeSceneIndex=0;
+const choreoInstanceSelect=document.querySelector('#choreoInstanceSelect');
+const choreoStatus=document.querySelector('#choreoStatus');
+function currentChoreoScene(){return movieScenes[activeSceneIndex];}
+function selectedChoreoInstance(){
+  const id=Number(choreoInstanceSelect.value);
+  return importedCharacterInstances.find(instance=>instance.userData.instanceId===id)||null;
+}
+function refreshChoreoInstanceSelect(){
+  if(!choreoInstanceSelect)return;
+  const previous=choreoInstanceSelect.value;
+  choreoInstanceSelect.innerHTML='';
+  if(!importedCharacterInstances.length){
+    choreoInstanceSelect.add(new Option('No imported character copies',''));
+    choreoStatus.textContent='Add an imported character to create a choreography track.';
+    return;
+  }
+  importedCharacterInstances.forEach(instance=>{
+    choreoInstanceSelect.add(new Option(instance.userData.libraryAssetName+' · copy '+instance.userData.instanceId,String(instance.userData.instanceId)));
+  });
+  choreoInstanceSelect.value=importedCharacterInstances.some(instance=>String(instance.userData.instanceId)===previous)?previous:String(importedCharacterInstances[0].userData.instanceId);
+  updateChoreoStatus();
+}
+const choreoKeyframeTime=document.querySelector('#choreoKeyframeTime');
+const choreoMotionSelect=document.querySelector('#choreoMotionSelect');
+const choreoEasingSelect=document.querySelector('#choreoEasingSelect');
+const choreoKeyframeSelect=document.querySelector('#choreoKeyframeSelect');
+function getSelectedChoreoTrack(create=false){
+  const instance=selectedChoreoInstance(),scene=currentChoreoScene();
+  if(!instance||!scene)return null;
+  scene.choreography=scene.choreography||{};
+  const key=String(instance.userData.instanceId);
+  if(create)scene.choreography[key]=scene.choreography[key]||{keyframes:[]};
+  return scene.choreography[key]||null;
+}
+function readCurrentPose(instance){
+  return {x:instance.position.x,y:instance.position.y,z:instance.position.z,rotationY:instance.rotation.y,scale:instance.scale.x};
+}
+function refreshChoreoKeyframes(){
+  if(!choreoKeyframeSelect)return;
+  const track=getSelectedChoreoTrack(false);
+  const frames=(track?.keyframes||[]).slice().sort((a,b)=>a.time-b.time);
+  choreoKeyframeSelect.innerHTML='';
+  if(!frames.length){choreoKeyframeSelect.add(new Option('No keyframes yet',''));return;}
+  frames.forEach(frame=>choreoKeyframeSelect.add(new Option(`${frame.time.toFixed(1)}s · ${frame.easing||'linear'}`,String(frame.time))));
+  choreoKeyframeSelect.value=String(frames[0].time);
+}
+function captureChoreoPose(which){
+  const instance=selectedChoreoInstance(),scene=currentChoreoScene();
+  if(!instance||!scene)return;
+  const track=getSelectedChoreoTrack(true);
+  const pose=readCurrentPose(instance);
+  track[which]=pose;
+  track.keyframes=track.keyframes||[];
+  const time=which==='start'?0:Number(scene.duration||8);
+  const existing=track.keyframes.find(frame=>Math.abs(frame.time-time)<.001);
+  if(existing){existing.pose=pose;existing.motion=choreoMotionSelect.value;existing.easing=choreoEasingSelect.value;}else track.keyframes.push({time,pose,motion:choreoMotionSelect.value,easing:choreoEasingSelect.value});
+  track.keyframes.sort((a,b)=>a.time-b.time);
+  refreshChoreoKeyframes();updateChoreoStatus();
+  choreoStatus.textContent=`Saved ${which.toUpperCase()} pose at ${time.toFixed(1)}s for ${instance.userData.libraryAssetName}.`;
+}
+function addOrUpdateChoreoKeyframe(){
+  const instance=selectedChoreoInstance(),scene=currentChoreoScene();
+  if(!instance||!scene)return;
+  const time=Math.max(0,Math.min(Number(scene.duration)||8,Number(choreoKeyframeTime.value)||0));
+  const track=getSelectedChoreoTrack(true);
+  track.keyframes=track.keyframes||[];
+  const pose=readCurrentPose(instance);
+  const existing=track.keyframes.find(frame=>Math.abs(frame.time-time)<.001);
+  if(existing){existing.pose=pose;existing.motion=choreoMotionSelect.value;existing.easing=choreoEasingSelect.value;}else track.keyframes.push({time,pose,motion:choreoMotionSelect.value,easing:choreoEasingSelect.value});
+  track.keyframes.sort((a,b)=>a.time-b.time);
+  refreshChoreoKeyframes();
+  choreoKeyframeSelect.value=String(time);
+  choreoStatus.textContent=`Saved ${choreoEasingSelect.value} movement keyframe at ${time.toFixed(1)}s for ${instance.userData.libraryAssetName}.`;
+}
+function applyChoreoPose(which){
+  const instance=selectedChoreoInstance(),track=getSelectedChoreoTrack(false);
+  const pose=track?.[which];
+  if(!instance||!pose){choreoStatus.textContent=`Set a ${which} pose first for this character in this scene.`;return;}
+  instance.position.set(pose.x,pose.y,pose.z);instance.rotation.y=pose.rotationY;instance.scale.setScalar(pose.scale);
+  if(typeof refreshInstanceTransformControls==='function'&&selectedAnimatedInstance()===instance)refreshInstanceTransformControls();
+  choreoStatus.textContent=`Previewing ${which.toUpperCase()} pose for ${instance.userData.libraryAssetName}.`;
+}
+function applySelectedChoreoKeyframe(){
+  const instance=selectedChoreoInstance(),track=getSelectedChoreoTrack(false);
+  const frame=track?.keyframes?.find(item=>String(item.time)===choreoKeyframeSelect.value);
+  if(!instance||!frame)return;
+  const p=frame.pose;instance.position.set(p.x,p.y,p.z);instance.rotation.y=p.rotationY;instance.scale.setScalar(p.scale);
+  choreoMotionSelect.value=frame.motion||'keep';
+  choreoEasingSelect.value=frame.easing||'linear';
+  applyChoreoMotion(instance,frame.motion||'keep');
+  choreoKeyframeTime.value=frame.time;
+  if(typeof refreshInstanceTransformControls==='function'&&selectedAnimatedInstance()===instance)refreshInstanceTransformControls();
+  choreoStatus.textContent=`Previewing keyframe at ${frame.time.toFixed(1)}s.`;
+}
+function deleteSelectedChoreoKeyframe(){
+  const track=getSelectedChoreoTrack(false),time=Number(choreoKeyframeSelect.value);
+  if(!track?.keyframes)return;
+  track.keyframes=track.keyframes.filter(frame=>Math.abs(frame.time-time)>.001);
+  refreshChoreoKeyframes();updateChoreoStatus();
+  choreoStatus.textContent=`Deleted keyframe at ${time.toFixed(1)}s.`;
+}
+function updateChoreoStatus(){
+  const instance=selectedChoreoInstance(),scene=currentChoreoScene();
+  if(!instance||!scene)return;
+  const track=scene.choreography?.[String(instance.userData.instanceId)];
+  const count=track?.keyframes?.length||0;
+  choreoStatus.textContent=count?`${scene.name}: ${count} keyframe(s) saved for ${instance.userData.libraryAssetName}.`:`Add keyframes for ${instance.userData.libraryAssetName} in ${scene.name}.`;
+  refreshChoreoKeyframes();
+}
+choreoKeyframeTime.max=String(currentChoreoScene()?.duration||8);
+choreoKeyframeTime.value='0';
+choreoKeyframeTime.addEventListener('change',()=>{
+  const scene=currentChoreoScene();choreoKeyframeTime.value=String(Math.max(0,Math.min(Number(scene?.duration)||8,Number(choreoKeyframeTime.value)||0)));
+});
+choreoKeyframeSelect.addEventListener('change',()=>{const t=Number(choreoKeyframeSelect.value);if(choreoKeyframeSelect.value!=='')choreoKeyframeTime.value=String(t);});
+document.querySelector('#addChoreoKeyframe').addEventListener('click',addOrUpdateChoreoKeyframe);
+document.querySelector('#deleteChoreoKeyframe').addEventListener('click',deleteSelectedChoreoKeyframe);
+document.querySelector('#applyChoreoKeyframe').addEventListener('click',applySelectedChoreoKeyframe);
+document.querySelector('#captureChoreoStart').addEventListener('click',()=>captureChoreoPose('start'));
+document.querySelector('#captureChoreoEnd').addEventListener('click',()=>captureChoreoPose('end'));
+document.querySelector('#applyChoreoStart').addEventListener('click',()=>applyChoreoPose('start'));
+document.querySelector('#applyChoreoEnd').addEventListener('click',()=>applyChoreoPose('end'));
+document.querySelector('#clearChoreoTrack').addEventListener('click',()=>{
+  const instance=selectedChoreoInstance(),scene=currentChoreoScene();
+  if(!instance||!scene)return;
+  if(scene.choreography)delete scene.choreography[String(instance.userData.instanceId)];
+  refreshChoreoKeyframes();updateChoreoStatus();
+  choreoStatus.textContent=`Cleared this character's choreography from ${scene.name}.`;
+});
+choreoInstanceSelect.addEventListener('change',()=>{updateChoreoStatus();refreshChoreoKeyframes();});
+const sceneTabs=document.querySelector('#sceneTabs');
+const sceneDuration=document.querySelector('#sceneDuration');
+const sceneDurationLabel=document.querySelector('#sceneDurationLabel');
+const timelineStatus=document.querySelector('#timelineStatus');
+const sceneAction=document.querySelector('#sceneAction');
+const sceneCamera=document.querySelector('#sceneCamera');
+const sceneTransition=document.querySelector('#sceneTransition');
+const sceneFade=document.querySelector('#sceneFade');
+const sceneDialogue=document.querySelector('#sceneDialogue');
+const sceneEmotion=document.querySelector('#sceneEmotion');
+const movieSubtitle=document.querySelector('#movieSubtitle');
+const movieSubtitleText=document.querySelector('#movieSubtitleText');
+function formatTrackClock(seconds){
+  const value=Math.max(0,Number(seconds)||0);
+  const mins=Math.floor(value/60),secs=Math.floor(value%60),tenths=Math.floor((value%1)*10);
+  return `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}.${tenths}`;
+}
+function updateMultiTrackTimeline(){
+  const host=document.querySelector('#multiTrackEditor');
+  const timeLabel=document.querySelector('#multiTrackTime');
+  if(!host||!timeLabel)return;
+  const current=movieScenes[activeSceneIndex];
+  if(!current)return;
+  const duration=Math.max(1,Number(current.duration)||8);
+  timeLabel.textContent=`${formatTrackClock(timelineTime)} / ${formatTrackClock(duration)}`;
+  host.innerHTML='';
+  const lanes=[
+    {name:'Character',fill:true,markers:Object.values(current.choreography||{}).flatMap(track=>(track.keyframes||[]).map(frame=>frame.time))},
+    {name:'Dialogue',fill:!!String(current.dialogue||'').trim()},
+    {name:'Voice',fill:!!current.voiceUrl},
+    {name:'Music',fill:!!document.querySelector('#movieAudio')?.src},
+    {name:'Camera',markers:(current.cameraKeyframes||[]).map(frame=>frame.time)},
+    {name:'Props',markers:(current.objectActions||[]).map(action=>action.time)},
+    {name:'Interactions',markers:(current.interactions||[]).map(rule=>rule.time??0)},
+    {name:'Transition',fill:current.transition==='fade'}
+  ];
+  lanes.forEach(lane=>{
+    const row=document.createElement('div');row.className='mt-row';
+    const label=document.createElement('div');label.className='mt-name';label.textContent=lane.name;
+    const bar=document.createElement('div');bar.className='mt-lane';bar.title=`${lane.name} track · tap to seek`;
+    if(lane.fill){
+      const fill=document.createElement('div');fill.className='mt-fill';fill.style.left='0%';fill.style.width='100%';bar.appendChild(fill);
+    }else{
+      const empty=document.createElement('div');empty.className='mt-empty';bar.appendChild(empty);
+    }
+    (lane.markers||[]).forEach(time=>{
+      const marker=document.createElement('div');marker.className='mt-marker';
+      marker.style.left=`${Math.max(0,Math.min(100,(Number(time)||0)/duration*100))}%`;
+      bar.appendChild(marker);
+    });
+    const playhead=document.createElement('div');playhead.className='mt-playhead';
+    playhead.style.left=`${Math.max(0,Math.min(100,timelineTime/duration*100))}%`;
+    bar.appendChild(playhead);
+    bar.addEventListener('click',event=>{
+      const rect=bar.getBoundingClientRect();
+      timelineTime=Math.max(0,Math.min(duration,((event.clientX-rect.left)/rect.width)*duration));
+      applyTimeline();
+    });
+    row.append(label,bar);host.appendChild(row);
+  });
+}
+function renderSceneTabs(){
+  sceneTabs.innerHTML='';
+  movieScenes.forEach((scene,index)=>{
+    const b=document.createElement('button');
+    b.className='scene-chip'+(index===activeSceneIndex?' active':'');
+    b.textContent=scene.name+' · '+scene.duration+'s';
+    b.addEventListener('click',()=>selectMovieScene(index));
+    sceneTabs.appendChild(b);
+  });
+  const current=movieScenes[activeSceneIndex];
+  sceneDuration.value=current.duration;
+  sceneDurationLabel.textContent=current.duration;
+  timeline.max=current.duration;
+  sceneAction.value=current.action||'idle';
+  sceneCamera.value=current.camera||'wide';
+  sceneTransition.value=current.transition||'cut';
+  document.querySelector('#cameraMoveMode').value=current.cameraMove||'static';
+  document.querySelector('#cameraMoveAmount').value=String(current.cameraMoveAmount??.35);
+  sceneDialogue.value=current.dialogue||'';
+  sceneEmotion.value=current.emotion||'neutral';
+  updateMovieSubtitle();
+  loadSceneVoice();
+  updateChoreoStatus();
+  refreshInteractionRules();
+  cameraKeyframeTime.max=String(current.duration||8);
+  cameraKeyframeTime.value=String(Math.min(Number(cameraKeyframeTime.value)||0,Number(current.duration)||8));
+  refreshCameraKeyframes();
+  updateMultiTrackTimeline();
+  choreoKeyframeTime.max=String(current.duration||8);
+  choreoKeyframeTime.value=String(Math.min(Number(choreoKeyframeTime.value)||0,Number(current.duration)||8));
+  document.querySelector('#cameraShot').value=current.camera||'wide';
+  mode=current.action||'idle';
+  applyCameraShot(current.camera||'wide');
+  timelineStatus.textContent=`${current.name} · ${current.duration} seconds · ${movieScenes.length} scene(s) total. Movie length: ${movieScenes.reduce((sum,item)=>sum+item.duration,0)} seconds.`;
+}
+function selectMovieScene(index){
+  sceneVoiceAudio.pause();
+  activeSceneIndex=index;
+  renderSceneTabs();
+  refreshObjectInteractionControls();
+  timelineTime=0;
+  applyTimeline();
+}
+document.querySelector('#newScene').addEventListener('click',()=>{
+  const n=movieScenes.length+1;
+  movieScenes.push({id:Date.now(),name:`Scene ${n}`,duration:8,action:'idle',camera:'wide',transition:'cut',dialogue:'',emotion:'neutral',cameraMove:'static',cameraMoveAmount:.35,choreography:{},cameraKeyframes:[],objectActions:[]});
+  selectMovieScene(movieScenes.length-1);
+});
+document.querySelector('#deleteScene').addEventListener('click',()=>{
+  if(movieScenes.length<=1){timelineStatus.textContent='Keep at least one scene in the movie.';return;}
+  movieScenes.splice(activeSceneIndex,1);
+  activeSceneIndex=Math.max(0,activeSceneIndex-1);
+  renderSceneTabs();
+});
+document.querySelector('#cameraMoveMode').addEventListener('change',event=>{
+  movieScenes[activeSceneIndex].cameraMove=event.target.value;
+  applyTimeline();
+  cameraKeyframeStatus.textContent=`Cinematic camera movement: ${event.target.options[event.target.selectedIndex].text}.`;
+});
+document.querySelector('#cameraMoveAmount').addEventListener('input',event=>{
+  movieScenes[activeSceneIndex].cameraMoveAmount=Number(event.target.value);
+  if(!timelinePlaying)applyTimeline();
+});
+sceneAction.addEventListener('change',()=>{
+  movieScenes[activeSceneIndex].action=sceneAction.value;
+  mode=sceneAction.value;
+  timelineStatus.textContent=`${movieScenes[activeSceneIndex].name} · action: ${sceneAction.value}. This action will run during this scene.`;
+});
+sceneDialogue.addEventListener('input',()=>{
+  movieScenes[activeSceneIndex].dialogue=sceneDialogue.value;
+  updateMovieSubtitle();
+  updateMultiTrackTimeline();
+  timelineStatus.textContent=`${movieScenes[activeSceneIndex].name} · dialogue updated.`;
+});
+sceneEmotion.addEventListener('change',()=>{
+  movieScenes[activeSceneIndex].emotion=sceneEmotion.value;
+  if(sceneVoiceAudio.paused)setSpeakerExpression('neutral');
+  timelineStatus.textContent=`${movieScenes[activeSceneIndex].name} · dialogue emotion: ${sceneEmotion.value}.`;
+});
+function updateMovieSubtitle(){
+  const line=(movieScenes[activeSceneIndex]?.dialogue||'').trim();
+  movieSubtitleText.textContent=line;
+  movieSubtitle.style.display=line?'block':'none';
+}
+sceneTransition.addEventListener('change',()=>{
+  movieScenes[activeSceneIndex].transition=sceneTransition.value;
+  timelineStatus.textContent=`${movieScenes[activeSceneIndex].name} · transition: ${sceneTransition.value}.`;
+});
+sceneCamera.addEventListener('change',()=>{
+  movieScenes[activeSceneIndex].camera=sceneCamera.value;
+  applyCameraShot(sceneCamera.value);
+  timelineStatus.textContent=`${movieScenes[activeSceneIndex].name} · camera: ${sceneCamera.value}. This camera shot will be used during this scene.`;
+});
+sceneDuration.addEventListener('input',()=>{
+  const scene=movieScenes[activeSceneIndex];
+  scene.duration=Number(sceneDuration.value);
+  durationLabel.textContent=scene.duration.toFixed(1)+'s';
+  timeline.max=scene.duration;
+  if(timelineTime>scene.duration)timelineTime=scene.duration;
+  sceneDurationLabel.textContent=scene.duration;
+  renderSceneTabs();
+});
+function seekSceneTrack(event){
+  const rect=event.currentTarget.getBoundingClientRect();
+  const ratio=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+  timelineTime=ratio*movieScenes[activeSceneIndex].duration;
+  // Keep the existing prototype preview timeline in sync, scaled to its 8-second motion.
+  const previewTime=(timelineTime/movieScenes[activeSceneIndex].duration)*8;
+  const oldTime=timelineTime;
+  timelineTime=previewTime;
+  applyTimeline();
+  timelineStatus.textContent=`${movieScenes[activeSceneIndex].name} · ${oldTime.toFixed(1)}s / ${movieScenes[activeSceneIndex].duration}s`;
+}
+document.querySelector('#actionTrack').addEventListener('click',seekSceneTrack);
+document.querySelector('#cameraTrack').addEventListener('click',seekSceneTrack);
+renderSceneTabs();
+refreshChoreoInstanceSelect();
+
+// Project save/load: export a portable JSON project, including scene voice recordings
+// and the optional background audio track. 3D model files are referenced separately.
+const projectNameInput=document.querySelector('#projectName');
+const saveProjectButton=document.querySelector('#saveProject');
+const loadProjectButton=document.querySelector('#loadProjectButton');
+const loadProjectFile=document.querySelector('#loadProjectFile');
+function blobToDataUrl(blob){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(reader.error||new Error('Could not read audio data'));
+    reader.readAsDataURL(blob);
+  });
+}
+async function urlToDataUrl(url){
+  if(!url)return null;
+  const response=await fetch(url);
+  return blobToDataUrl(await response.blob());
+}
+function dataUrlToObjectUrl(dataUrl){
+  if(!dataUrl||typeof dataUrl!=='string'||!dataUrl.startsWith('data:'))return '';
+  const parts=dataUrl.split(',');
+  const mime=(parts[0].match(/data:([^;]+)/)||[])[1]||'application/octet-stream';
+  const binary=atob(parts[1]||'');
+  const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  return URL.createObjectURL(new Blob([bytes],{type:mime}));
+}
+saveProjectButton.addEventListener('click',async()=>{
+  const oldLabel=saveProjectButton.textContent;
+  saveProjectButton.disabled=true;saveProjectButton.textContent='Saving…';
+  try{
+    const scenes=[];
+    for(const scene of movieScenes){
+      const copy={id:scene.id,name:scene.name,duration:scene.duration,action:scene.action,camera:scene.camera,transition:scene.transition,dialogue:scene.dialogue||'',emotion:scene.emotion||'neutral',cameraKeyframes:scene.cameraKeyframes||[],choreography:scene.choreography||{},interactions:scene.interactions||[],objectActions:scene.objectActions||[],voiceData:scene.voiceUrl?await urlToDataUrl(scene.voiceUrl):null};
+      scenes.push(copy);
+    }
+    const project={
+      format:'3d-cartoon-movie-studio',
+      version:1,
+      savedAt:new Date().toISOString(),
+      name:projectNameInput.value.trim()||'My Cartoon Movie',
+      activeSceneIndex,
+      scenes,
+      props:libraryProps.map(prop=>({id:prop.userData.propId,kind:prop.userData.propKind,x:prop.position.x,y:prop.position.y,z:prop.position.z,rotationY:prop.rotation.y})),
+      backgroundAudioData:movieAudio.src?await urlToDataUrl(movieAudio.src):null,
+      backgroundAudioVolume:movieAudio.volume,
+      backgroundAudioMuted:movieAudio.muted
+    };
+    const file=new Blob([JSON.stringify(project,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(file);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download=(project.name.replace(/[^a-z0-9_-]+/gi,'_')||'cartoon_movie')+'.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    timelineStatus.textContent='Project saved to a JSON file, including scene settings, subtitles and recorded voices.';
+  }catch(err){
+    timelineStatus.textContent='Could not save project: '+(err?.message||'unknown error');
+  }finally{
+    saveProjectButton.disabled=false;saveProjectButton.textContent=oldLabel;
+  }
+});
+loadProjectButton.addEventListener('click',()=>loadProjectFile.click());
+loadProjectFile.addEventListener('change',async()=>{
+  const file=loadProjectFile.files?.[0];
+  if(!file)return;
+  try{
+    const project=JSON.parse(await file.text());
+    if(project.format!=='3d-cartoon-movie-studio'||project.version!==1||!Array.isArray(project.scenes)||!project.scenes.length){
+      throw new Error('This is not a supported Cartoon Movie Studio project file.');
+    }
+    const safeScenes=project.scenes.map((scene,index)=>({
+      id:Number(scene.id)||Date.now()+index,
+      name:String(scene.name||`Scene ${index+1}`).slice(0,80),
+      duration:Math.max(2,Math.min(60,Number(scene.duration)||8)),
+      action:['idle','wave','dance','walk','run'].includes(scene.action)?scene.action:'idle',
+      camera:['wide','medium','close','low'].includes(scene.camera)?scene.camera:'wide',
+      transition:scene.transition==='fade'?'fade':'cut',
+      dialogue:String(scene.dialogue||'').slice(0,5000),
+      emotion:['neutral','happy','sad','angry','surprised'].includes(scene.emotion)?scene.emotion:'neutral',
+      cameraKeyframes:Array.isArray(scene.cameraKeyframes)?scene.cameraKeyframes:[],
+      choreography:scene.choreography&&typeof scene.choreography==='object'?scene.choreography:{},
+      interactions:Array.isArray(scene.interactions)?scene.interactions.filter(rule=>Number.isFinite(Number(rule.actorId))&&Number.isFinite(Number(rule.targetId))&&Number(rule.actorId)!==Number(rule.targetId)).map(rule=>({actorId:Number(rule.actorId),targetId:Number(rule.targetId),type:'face'})):[],
+      objectActions:Array.isArray(scene.objectActions)?scene.objectActions.filter(a=>Number.isFinite(Number(a.actorId))&&Number.isFinite(Number(a.propId))&&['pickup','carry','place','throw'].includes(a.type)&&Number.isFinite(Number(a.time))).map(a=>({actorId:Number(a.actorId),propId:Number(a.propId),type:a.type,time:Math.max(0,Math.min(60,Number(a.time)))})):[],
+      voiceUrl:scene.voiceData?dataUrlToObjectUrl(scene.voiceData):''
+    }));
+    // Restore saved starter props so scene prop-action references remain available.
+    libraryProps.splice(0).forEach(prop=>scene.remove(prop));
+    if(Array.isArray(project.props))project.props.forEach(saved=>{
+      if(!['tree','bench','ball','box'].includes(saved.kind))return;
+      addLibraryProp(saved.kind);
+      const prop=libraryProps[libraryProps.length-1];
+      if(Number.isFinite(Number(saved.id)))prop.userData.propId=Number(saved.id);
+      prop.position.set(Number(saved.x)||0,Number(saved.y)||0,Number(saved.z)||0);
+      prop.rotation.y=Number(saved.rotationY)||0;
+      prop.userData.initialPosition=prop.position.clone();prop.userData.initialQuaternion=prop.quaternion.clone();prop.userData.initialScale=prop.scale.clone();
+      prop.userData.initialRotationY=prop.rotation.y;
+    });
+    // Stop active playback before replacing the current project.
+    timelinePlaying=false;pauseMovieAudio();sceneVoiceAudio.pause();
+    voiceObjectUrls.forEach(url=>URL.revokeObjectURL(url));voiceObjectUrls=[];
+    safeScenes.forEach(scene=>{if(scene.voiceUrl)voiceObjectUrls.push(scene.voiceUrl);});
+    movieScenes.splice(0,movieScenes.length,...safeScenes);
+    activeSceneIndex=Math.max(0,Math.min(movieScenes.length-1,Number(project.activeSceneIndex)||0));
+    projectNameInput.value=String(project.name||'My Cartoon Movie').slice(0,100);
+    if(project.backgroundAudioData){
+      if(audioObjectUrl)URL.revokeObjectURL(audioObjectUrl);
+      audioObjectUrl=dataUrlToObjectUrl(project.backgroundAudioData);
+      movieAudio.src=audioObjectUrl;movieAudio.load();
+    }else{
+      movieAudio.pause();movieAudio.removeAttribute('src');movieAudio.load();
+      if(audioObjectUrl)URL.revokeObjectURL(audioObjectUrl);
+      audioObjectUrl=null;
+    }
+    movieAudio.volume=Math.max(0,Math.min(1,Number(project.backgroundAudioVolume??.7)));
+    audioVolume.value=movieAudio.volume;
+    movieAudio.muted=!!project.backgroundAudioMuted;
+    audioMute.textContent=movieAudio.muted?'Unmute audio':'Mute audio';
+    timelineTime=0;
+    renderSceneTabs();
+    applyTimeline();
+    timelinePlaying=false;
+    document.querySelector('#timelinePlay').textContent='▶ Play movie';
+    timelineStatus.textContent=`Loaded "${projectNameInput.value}" · ${movieScenes.length} scene(s). Imported 3D models may need to be selected again.`;
+  }catch(err){
+    timelineStatus.textContent='Could not open project: '+(err?.message||'invalid project file');
+  }finally{
+    loadProjectFile.value='';
+  }
+});
+
+
+// Initialize the interaction panel for the current scene.
+refreshInteractionControls();
+
+/* Milestone 28 — isolated asset library and GLB compatibility check */
+{
+ const categories={characters:["Characters collection","Curated built-in character packs will appear here after their licences and model compatibility are verified. No unverified downloads are bundled."],animals:["Animals collection","Animal models will be curated separately; humanoid animation requirements do not apply to quadruped or flying rigs."],environments:["Environments collection","Sets, buildings and scene environments will be listed after format, texture and licence checks."],props:["Props collection","Reusable props and furniture will be listed after GLB and performance checks."],nature:["Nature collection","Trees, plants and terrain assets will be listed after mobile performance checks."],vehicles:["Vehicles collection","Vehicle models will be listed with their animation and interaction capabilities."],materials:["Materials collection","PBR materials and texture sets will be listed with resolution and licence information."],effects:["Effects collection","Reusable visual effects will be listed as compatible scene assets."]};
+ const grid=document.getElementById('assetCategoryGrid'),info=document.getElementById('assetCollectionInfo');
+ grid?.querySelectorAll('[data-category]').forEach(btn=>btn.addEventListener('click',()=>{grid.querySelectorAll('[data-category]').forEach(b=>b.classList.toggle('active',b===btn));const d=categories[btn.dataset.category];info.innerHTML='<strong>'+d[0]+'</strong><br>'+d[1];}));
+ const input=document.getElementById('assetGlbFile'),validate=document.getElementById('assetValidateBtn'),add=document.getElementById('assetAddBtn'),report=document.getElementById('assetValidationReport');
+ let chosen=null,checked=false;
+ const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ validate?.addEventListener('click',async()=>{const file=input?.files?.[0];chosen=null;checked=false;add.disabled=true;if(!file){report.textContent='Choose a .glb file first.';return;}if(!file.name.toLowerCase().endsWith('.glb')){report.textContent='Please select a binary .glb file. Separate .gltf dependencies are not accepted by this validator yet.';return;}report.textContent='Reading model and inspecting scene structure…';try{const gltf=await new Promise((resolve,reject)=>new GLTFLoader().parse(await file.arrayBuffer(),' ',resolve,reject));let meshes=0,skinned=0,bones=0,morphMeshes=0,vertices=0;const morphs=new Set(),boneNames=new Set();gltf.scene.traverse(o=>{if(o.isMesh){meshes++;if(o.isSkinnedMesh)skinned++;if(o.morphTargetDictionary){morphMeshes++;Object.keys(o.morphTargetDictionary).forEach(n=>morphs.add(n));}if(o.geometry?.attributes?.position)vertices+=o.geometry.attributes.position.count;}if(o.isBone){bones++;boneNames.add(o.name||'');}});const clips=gltf.animations||[],facial=[...morphs].filter(n=>/mouth|jaw|viseme|lip|smile|frown|blink|eye|brow|phoneme/i.test(n)),hints=[...boneNames].filter(n=>/hips|pelvis|spine|head|arm|leg|hand|shoulder/i.test(n)),rigged=skinned>0&&bones>0,humanoid=rigged&&hints.length>=4;chosen=file;checked=true;add.disabled=false;report.innerHTML='<strong>'+esc(file.name)+'</strong><br>'+(humanoid?'<span class="asset-pass">Humanoid-like rig detected</span>':rigged?'<span class="asset-warn">Rig detected; humanoid structure not confirmed</span>':'<span class="asset-warn">No complete skinned rig detected</span>')+'<br>Size: '+(file.size/1048576).toFixed(2)+' MB · Meshes: '+meshes+' · Skinned: '+skinned+'<br>Bones: '+bones+' · Animation clips: '+clips.length+'<br>Morph meshes: '+morphMeshes+' · Facial-like targets: '+facial.length+'<br>Vertices: '+vertices.toLocaleString()+'<br><span class="asset-warn">Structural check only: retargeting quality, licence and Android performance still need separate review.</span>';}catch(err){report.innerHTML='<span class="asset-warn">Could not parse this GLB: '+esc(err?.message||err)+'</span>'; }});
+ add?.addEventListener('click',()=>{if(!chosen||!checked)return;const target=document.getElementById('modelFile');if(!target){report.textContent='Existing character importer was not found.';return;}try{const dt=new DataTransfer();dt.items.add(chosen);target.files=dt.files;target.dispatchEvent(new Event('change',{bubbles:true}));report.innerHTML='<span class="asset-pass">Passed to the existing character importer.</span><br>Check the main model status and scene before saving.';}catch(err){report.textContent='Could not hand the file to the existing importer: '+(err?.message||err);}});
+}
+</script></body></html>
